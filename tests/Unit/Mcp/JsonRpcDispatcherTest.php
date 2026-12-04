@@ -128,6 +128,8 @@ class JsonRpcDispatcherTest extends TestCase {
 		$off = $this->resultOf($this->dispatcher->dispatch($body, $this->headers('', '', ''), $this->caller));
 		$this->assertStringContainsString('switched off', $off['instructions']);
 		$this->assertStringNotContainsString('confirm_public', $off['instructions']);
+		$this->assertStringContainsString('read-only access', $off['instructions']);
+		$this->assertStringNotContainsString('Claude', $off['instructions']);
 
 		$appConfig = $this->createStub(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn('yes');

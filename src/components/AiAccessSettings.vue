@@ -5,9 +5,9 @@
 		</h3>
 
 		<section class="pw-form-section">
-			<NcNoteCard v-if="ai.werkplus === false" type="info" :text="t('projektwerk', 'Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist ProjektWerk jede Anfrage von Claude ab, die Einstellungen bleiben gespeichert.')" />
+			<NcNoteCard v-if="ai.werkplus === false" type="info" :text="t('projektwerk', 'Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist ProjektWerk jede Anfrage von KI-Werkzeugen ab, die Einstellungen bleiben gespeichert.')" />
 			<p class="pw-settings__hint">
-				{{ t('projektwerk', 'Über den KI-Zugang (MCP) kann Claude im Namen einer Person Vorgänge anlegen und ändern. Interne und private Vorgänge sind immer erlaubt.') }}
+				{{ t('projektwerk', 'Über den KI-Zugang (MCP) können KI-Werkzeuge im Namen einer Person Vorgänge lesen, anlegen und ändern. Interne und private Vorgänge sind immer erlaubt.') }}
 			</p>
 			<label class="pw-settings__check">
 				<NcCheckboxRadioSwitch
