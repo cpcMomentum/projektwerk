@@ -69,12 +69,13 @@ class McpSetupCheckTest extends TestCase {
 	public function testEveryProblemOfTheKitGetsItsOwnText(): void {
 		$mcp = $this->createStub(McpSettings::class);
 		$mcp->method('isSwitchedOn')->willReturn(true);
-		$mcp->method('allowedClients')->willReturn([]);
+		// Mit OAuth in Gebrauch, sonst meldet das Kit die kurze oidc-Verlängerung nicht.
+		$mcp->method('allowedClients')->willReturn(['claude']);
 		$mcp->method('resourceUrl')->willReturn('');
 		$entitlement = $this->createStub(EntitlementService::class);
 		$entitlement->method('mcpAllowed')->willReturn(false);
 		$validator = $this->createStub(TokenValidator::class);
-		$validator->method('isAvailable')->willReturn(false);
+		$validator->method('isAvailable')->willReturn(true);
 		$appConfig = $this->createStub(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn('900');
 		$config = $this->createStub(IConfig::class);
@@ -97,6 +98,30 @@ class McpSetupCheckTest extends TestCase {
 		$this->assertStringContainsString('nach 900 Sekunden', $text);
 		$this->assertStringContainsString('Verwaltung › KI-Zugriff', $text);
 		$this->assertStringNotContainsString('Claude', $text);
+	}
+
+	public function testAKeysOnlyInstanceGetsNoWarningAboutOidcRefresh(): void {
+		$mcp = $this->createStub(McpSettings::class);
+		$mcp->method('isSwitchedOn')->willReturn(true);
+		$mcp->method('allowedClients')->willReturn([]);
+		$mcp->method('resourceUrl')->willReturn('https://cloud.example.org/apps/projektwerk/mcp');
+		$entitlement = $this->createStub(EntitlementService::class);
+		$entitlement->method('mcpAllowed')->willReturn(true);
+		$validator = $this->createStub(TokenValidator::class);
+		$validator->method('isAvailable')->willReturn(false);
+		$appConfig = $this->createStub(IAppConfig::class);
+		$appConfig->method('getValueString')->willReturn('900');
+		$config = $this->createStub(IConfig::class);
+		$config->method('getSystemValueString')->willReturn('redis');
+		$apps = $this->createStub(IAppManager::class);
+		$apps->method('isEnabledForAnyone')->willReturn(true);
+		$l10n = $this->createStub(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text, array $args = []): string => vsprintf($text, $args));
+		$app = new ProjektWerkMcp($this->createStub(McpConfig::class), $entitlement, $this->createStub(AccountType::class));
+
+		$result = (new McpSetupCheck($mcp, new McpDiagnosis($mcp, $app, $validator, $appConfig, $config, $apps), $l10n))->run();
+
+		$this->assertSame(SetupResult::SUCCESS, $result->getSeverity());
 	}
 
 	public function testTheNameNamesNoVendor(): void {

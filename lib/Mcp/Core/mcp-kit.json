@@ -1,6 +1,6 @@
 {
 	"kit": "nc-app-tooling",
-	"version": "1.27.0",
+	"version": "1.27.1",
 	"namespace": "OCA\\Projektwerk\\Mcp\\Core",
 	"files": {
 		"AuthenticatedCaller.php": "f3dabdd75948986b7514fa91c3fc481ecb618397f0514ac32dafd522679c8896",
@@ -13,7 +13,7 @@
 		"McpAudit.php": "4354285c90dc765d66ac16bea0e0bf682319d77cca8d2162aa73341f5235c13a",
 		"McpAuthException.php": "5886168a2abfa46f864e8111082d9684b0b8b6810f7ccce335b20f250bd8546e",
 		"McpCredentials.php": "d9e5897da6223f875bdd86fbf9e97cf77f6d5c05b9a7a90cc5244e188d0382b9",
-		"McpDiagnosis.php": "25736776c2800bc2565d3276d368bf57ae2f101d5270213dc152ce594cba4e9a",
+		"McpDiagnosis.php": "558076187f0e59662c1241ac1b2786e20c5b74e73746f668731301c1156c296e",
 		"McpEndpoint.php": "09c13d8b3b94ce010cc86867f5a424a865e6a0312e0172d25c24b17eaad0e94d",
 		"McpKeyException.php": "bd03b7056cba5e91d8c9b789c03b89ae2b82dc185842a2c2c84730c252482e15",
 		"McpKeyRepository.php": "82123790c645e732b4cadb124ae2aaf768f6651ef368fec7b6291766cef53379",

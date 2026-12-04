@@ -21,8 +21,7 @@ Es gibt zwei Wege, sich anzumelden:
   Audit-Log stehen.
 
 Der Eintrag „ProjektWerk: MCP-Endpunkt für KI-Werkzeuge“ unter **Verwaltung → Übersicht** meldet,
-was noch fehlt. Ohne `oidc` darf man dort die Warnung zur Verlängerung von oidc-Tokens
-(`refresh_expire_time`) übergehen; sie betrifft nur OAuth.
+was noch fehlt.
 
 ## 1. Einschalten
 

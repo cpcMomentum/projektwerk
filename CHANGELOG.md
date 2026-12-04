@@ -27,6 +27,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   oder die App nicht freigegeben hat, bekommt wie jedes solche Konto 401 statt 403.
 - **App Store**: Die Kontaktadresse beim Autor ist jetzt support@werkwolke.de (#548).
 
+### Fixed
+
+- **KI-Werkzeuge (MCP)**: Der Setup-Check warnt nicht mehr vor einer kurzen oidc-Verlängerung, wenn
+  nur Schlüssel und kein OAuth genutzt werden (Kit v1.27.1, nc-app-tooling#62).
+
 ## [0.6.2] - 2026-11-24
 
 ### Fixed
