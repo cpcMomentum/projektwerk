@@ -12,6 +12,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   (`lib/Mcp/Core/`, per `nc-mcp-sync`, in der CI per `mcp:check` geprüft). Werkzeuge, Antworten und
   Fehlermeldungen sind unverändert (#547). Einzige Abweichung: Ein Gastkonto, das gesperrt ist
   oder die App nicht freigegeben hat, bekommt wie jedes solche Konto 401 statt 403.
+- **App Store**: Die Kontaktadresse beim Autor ist jetzt support@werkwolke.de (#548).
 
 ## [0.6.2] - 2026-11-24
 
