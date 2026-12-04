@@ -842,7 +842,13 @@
 		"hat eine Datei oder einen Ordner verknüpft": "linked a file or folder",
 		"hat eine Verknüpfung entfernt": "removed a link",
 		"Ist der Schalter aus, lehnt ProjektWerk jede KI-Änderung an Vorgängen ab, die der Kunde sieht, und die KI kann keinen Vorgang für den Kunden sichtbar machen. Ist er an, muss die KI vor jeder solchen Änderung nachfragen. Dateien aus der Nextcloud hängt die KI nie an kundensichtbare Vorgänge an.": "When the switch is off, ProjektWerk refuses every AI change to tickets the customer sees, and the AI cannot make a ticket visible to the customer. When it is on, the AI must ask before every such change. The AI never attaches files from Nextcloud to customer-visible tickets.",
-		"ProjektWerk liest neue Mails aus dem angegebenen Ordner. Übernommene Antworten verschiebt es danach in den Unterordner „ProjektWerk/Verarbeitet“, alle anderen Mails nach „ProjektWerk/Nicht zugeordnet“. Gelöscht wird nichts.": "ProjektWerk reads new mail from the given folder. Replies it takes over are then moved to the subfolder “ProjektWerk/Verarbeitet”, all other mail to “ProjektWerk/Nicht zugeordnet”. Nothing is deleted."
+		"ProjektWerk liest neue Mails aus dem angegebenen Ordner. Übernommene Antworten verschiebt es danach in den Unterordner „ProjektWerk/Verarbeitet“, alle anderen Mails nach „ProjektWerk/Nicht zugeordnet“. Gelöscht wird nichts.": "ProjektWerk reads new mail from the given folder. Replies it takes over are then moved to the subfolder “ProjektWerk/Verarbeitet”, all other mail to “ProjektWerk/Nicht zugeordnet”. Nothing is deleted.",
+		"Der KI-Zugriff ist auf dieser Instanz ausgeschaltet.": "AI access is switched off on this instance.",
+		"Es sind höchstens %d gültige Schlüssel möglich. Widerrufe zuerst einen anderen.": "At most %d valid keys are possible. Revoke another one first.",
+		"Der Name darf nicht leer sein und höchstens %d Zeichen haben.": "The name must not be empty and may have at most %d characters.",
+		"Gastkonten haben keinen KI-Zugriff.": "Guest accounts have no AI access.",
+		"Ungültige Client-ID.": "Invalid client ID.",
+		"Die Gültigkeit muss zwischen %1$s und %2$s Tagen liegen.": "The validity must be between %1$s and %2$s days."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

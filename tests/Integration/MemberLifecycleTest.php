@@ -13,18 +13,20 @@ use OCA\Projektwerk\Access\BoardAccess;
 use OCA\Projektwerk\Access\NotAMemberException;
 use OCA\Projektwerk\Access\TicketScope;
 use OCA\Projektwerk\Command\ProjectSetManager;
-use OCA\Projektwerk\Listener\UserCreatedListener;
+use OCA\Projektwerk\Db\MailOutbox;
+use OCA\Projektwerk\Db\MailOutboxMapper;
 use OCA\Projektwerk\Db\ProjectLog;
 use OCA\Projektwerk\Db\TicketLog;
 use OCA\Projektwerk\Db\TicketMapper;
+use OCA\Projektwerk\Db\TicketReadMapper;
+use OCA\Projektwerk\Listener\UserCreatedListener;
+use OCA\Projektwerk\Mcp\Core\McpKeyStore;
 use OCA\Projektwerk\Service\BoardService;
 use OCA\Projektwerk\Service\MemberLifecycleService;
 use OCA\Projektwerk\Service\MemberService;
 use OCA\Projektwerk\Service\ProjectLogService;
 use OCA\Projektwerk\Service\TicketDependencyService;
-use OCA\Projektwerk\Db\TicketReadMapper;
-use OCA\Projektwerk\Db\MailOutbox;
-use OCA\Projektwerk\Db\MailOutboxMapper;
+use OCA\Projektwerk\Service\TicketLogService;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
@@ -33,7 +35,6 @@ use OCP\IUserManager;
 use OCP\Server;
 use OCP\User\Events\UserCreatedEvent;
 use Psr\Log\NullLogger;
-use OCA\Projektwerk\Service\TicketLogService;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
@@ -456,10 +457,21 @@ class MemberLifecycleTest extends IntegrationTestCase {
 		$this->assertCount(4, $this->protokoll(), 'Ein zweiter Aufruf ändert nichts und schreibt nichts.');
 	}
 
+	public function testForgettingAnAccountDeletesItsMcpKeysAndLeavesOthersAlone(): void {
+		$keys = Server::get(McpKeyStore::class);
+		$keys->create(LeakMatrixFixture::ANNA, 'Claude', false);
+		$keys->create(LeakMatrixFixture::BERT, 'Claude', false);
+
+		$this->lifecycle->forget(LeakMatrixFixture::ANNA);
+
+		$this->assertSame([], $keys->keysOf(LeakMatrixFixture::ANNA));
+		$this->assertCount(1, $keys->keysOf(LeakMatrixFixture::BERT));
+	}
+
 	public function testAFailedCleanupIsRememberedAndANewAccountWithThatIdStartsClean(): void {
 		$kaputt = $this->createStub(IDBConnection::class);
 		$kaputt->method('getQueryBuilder')->willThrowException(new \RuntimeException('DB weg'));
-		(new MemberLifecycleService($kaputt, new NullLogger(), Server::get(TicketLogService::class), Server::get(IAppConfig::class), Server::get(ProjectLogService::class)))
+		(new MemberLifecycleService($kaputt, new NullLogger(), Server::get(TicketLogService::class), Server::get(IAppConfig::class), Server::get(ProjectLogService::class), Server::get(McpKeyStore::class)))
 			->forget(LeakMatrixFixture::ANNA);
 		$this->assertSame([LeakMatrixFixture::ANNA], $this->lifecycle->pending());
 		$this->assertSame([], $this->protokoll(), 'Ohne Aufräumen kein Protokolleintrag.');
