@@ -16,21 +16,21 @@ use OCA\Projektwerk\Controller\SettingsController;
 use OCA\Projektwerk\Controller\TicketController;
 use OCA\Projektwerk\Db\Member;
 use OCA\Projektwerk\Db\MemberMapper;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\McpRateLimiter;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
 use OCA\Projektwerk\Mcp\McpConfig;
-use OCA\Projektwerk\Mcp\McpRateLimiter;
-use OCA\Projektwerk\Mcp\ToolResult;
 use OCA\Projektwerk\Mcp\Tools\AddComment;
-use OCA\Projektwerk\Middleware\ArchiveMiddleware;
 use OCA\Projektwerk\Middleware\ArchivedBoardException;
+use OCA\Projektwerk\Middleware\ArchiveMiddleware;
 use OCA\Projektwerk\Service\BoardService;
 use OCA\Projektwerk\Service\EntitlementService;
 use OCA\Projektwerk\Service\WerkPlusLimitException;
 use OCP\AppFramework\Http;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IAppConfig;
-use OCP\L10N\IFactory;
 use OCP\IRequest;
+use OCP\L10N\IFactory;
 use OCP\Server;
 
 /**

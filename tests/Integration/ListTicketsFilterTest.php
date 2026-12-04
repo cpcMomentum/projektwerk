@@ -14,7 +14,7 @@ use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\Db\ColumnMapper;
 use OCA\Projektwerk\Db\Ticket;
 use OCA\Projektwerk\Db\TicketMapper;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
 use OCA\Projektwerk\Mcp\Tools\ListTickets;
 use OCA\Projektwerk\Service\BoardService;
 use OCA\Projektwerk\Service\CommentService;
@@ -129,7 +129,7 @@ class ListTicketsFilterTest extends IntegrationTestCase {
 		));
 	}
 
-	private function call(array $arguments): \OCA\Projektwerk\Mcp\ToolResult {
+	private function call(array $arguments): \OCA\Projektwerk\Mcp\Core\ToolResult {
 		return Server::get(ListTickets::class)->call(new AuthenticatedCaller(self::UID, 'test'), $arguments);
 	}
 

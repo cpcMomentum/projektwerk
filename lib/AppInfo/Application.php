@@ -12,8 +12,12 @@ namespace OCA\Projektwerk\AppInfo;
 use OCA\Projektwerk\Listener\LoadReferenceWidgetListener;
 use OCA\Projektwerk\Listener\UserCreatedListener;
 use OCA\Projektwerk\Listener\UserDeletedListener;
-use OCA\Projektwerk\Mcp\OidcTokenValidator;
-use OCA\Projektwerk\Mcp\TokenValidator;
+use OCA\Projektwerk\Mcp\Core\McpApp;
+use OCA\Projektwerk\Mcp\Core\OidcTokenValidator;
+use OCA\Projektwerk\Mcp\Core\TokenValidator;
+use OCA\Projektwerk\Mcp\Core\ToolProvider;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
+use OCA\Projektwerk\Mcp\ProjektWerkTools;
 use OCA\Projektwerk\Middleware\ArchiveMiddleware;
 use OCA\Projektwerk\Notification\Notifier;
 use OCA\Projektwerk\Reference\TicketReferenceProvider;
@@ -45,7 +49,10 @@ class Application extends App implements IBootstrap {
 		$context->registerSetupCheck(GuestsWhitelistCheck::class);
 		$context->registerSetupCheck(McpSetupCheck::class);
 
+		// Der MCP-Kern kommt per nc-mcp-sync aus nc-app-tooling; die App liefert Beschreibung und Werkzeuge.
 		// Tokens fuer den MCP-Endpunkt prueft die App `oidc`; ProjektWerk stellt keine aus.
+		$context->registerServiceAlias(McpApp::class, ProjektWerkMcp::class);
+		$context->registerServiceAlias(ToolProvider::class, ProjektWerkTools::class);
 		$context->registerServiceAlias(TokenValidator::class, OidcTokenValidator::class);
 
 		$context->registerMiddleware(ArchiveMiddleware::class);

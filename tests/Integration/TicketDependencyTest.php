@@ -11,10 +11,10 @@ namespace OCA\Projektwerk\Tests\Integration;
 
 use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\Db\TicketLog;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\McpRateLimiter;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
 use OCA\Projektwerk\Mcp\McpConfig;
-use OCA\Projektwerk\Mcp\McpRateLimiter;
-use OCA\Projektwerk\Mcp\ToolResult;
 use OCA\Projektwerk\Mcp\Tools\AddDependency;
 use OCA\Projektwerk\Mcp\Tools\GetTicket;
 use OCA\Projektwerk\Mcp\Tools\RemoveDependency;
@@ -222,7 +222,7 @@ class TicketDependencyTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * @param class-string<\OCA\Projektwerk\Mcp\Tool> $class
+	 * @param class-string<\OCA\Projektwerk\Mcp\Core\Tool> $class
 	 * @param array<string, mixed> $arguments
 	 */
 	private function call(string $class, array $arguments): ToolResult {

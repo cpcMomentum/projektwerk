@@ -9,18 +9,23 @@ declare(strict_types=1);
 
 namespace OCA\Projektwerk\Tests\Unit\Mcp;
 
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
-use OCA\Projektwerk\Mcp\JsonRpcDispatcher;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\JsonRpcDispatcher;
+use OCA\Projektwerk\Mcp\Core\McpRateLimiter;
+use OCA\Projektwerk\Mcp\Core\McpResponse;
+use OCA\Projektwerk\Mcp\Core\SchemaValidator;
+use OCA\Projektwerk\Mcp\Core\Tool;
+use OCA\Projektwerk\Mcp\Core\ToolRegistry;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
 use OCA\Projektwerk\Mcp\McpConfig;
-use OCA\Projektwerk\Mcp\McpRateLimiter;
-use OCA\Projektwerk\Mcp\McpResponse;
-use OCA\Projektwerk\Mcp\SchemaValidator;
-use OCA\Projektwerk\Mcp\ToolRegistry;
-use OCA\Projektwerk\Mcp\ToolResult;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
+use OCA\Projektwerk\Mcp\ProjektWerkTools;
 use OCA\Projektwerk\Mcp\Tools\GetTicket;
 use OCA\Projektwerk\Mcp\Tools\ListBoards;
 use OCA\Projektwerk\Mcp\Tools\ListColumns;
 use OCA\Projektwerk\Mcp\Tools\ListTickets;
+use OCA\Projektwerk\Service\AccountType;
+use OCA\Projektwerk\Service\EntitlementService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -32,6 +37,8 @@ class JsonRpcDispatcherTest extends TestCase {
 	private const MODERN = '2026-07-28';
 
 	private ListBoards $listBoards;
+	/** @var list<Tool> */
+	private array $readStubs = [];
 	private McpRateLimiter $rateLimiter;
 	private JsonRpcDispatcher $dispatcher;
 	private AuthenticatedCaller $caller;
@@ -58,6 +65,7 @@ class JsonRpcDispatcherTest extends TestCase {
 			$tool->method('annotations')->willReturn(['readOnlyHint' => true]);
 			$others[] = $tool;
 		}
+		$this->readStubs = $others;
 
 		$this->rateLimiter = $this->createStub(McpRateLimiter::class);
 		$this->rateLimiter->method('allowRead')->willReturn(true);
@@ -65,11 +73,11 @@ class JsonRpcDispatcherTest extends TestCase {
 		$appManager->method('getAppVersion')->willReturn('0.4.18');
 
 		$this->dispatcher = new JsonRpcDispatcher(
-			new ToolRegistry($this->listBoards, ...$others, ...$this->writeToolStubs()),
+			self::registry($this->listBoards, ...$others, ...$this->writeToolStubs()),
 			new SchemaValidator(),
 			$this->rateLimiter,
 			$appManager,
-			new McpConfig($this->createStub(IAppConfig::class)),
+			$this->app(new McpConfig($this->createStub(IAppConfig::class))),
 		);
 		$this->caller = new AuthenticatedCaller('anna', 'claude');
 	}
@@ -125,11 +133,11 @@ class JsonRpcDispatcherTest extends TestCase {
 		$appConfig->method('getValueString')->willReturn('yes');
 		$appManager = $this->createStub(IAppManager::class);
 		$on = (new JsonRpcDispatcher(
-			new ToolRegistry($this->listBoards, $this->createStub(ListColumns::class), $this->createStub(ListTickets::class), $this->createStub(GetTicket::class), ...$this->writeToolStubs()),
+			self::registry($this->listBoards, ...$this->readStubs, ...$this->writeToolStubs()),
 			new SchemaValidator(),
 			$this->rateLimiter,
 			$appManager,
-			new McpConfig($appConfig),
+			$this->app(new McpConfig($appConfig)),
 		))->dispatch($body, $this->headers('', '', ''), $this->caller);
 		$this->assertStringContainsString('confirm_public: true', $this->resultOf($on)['instructions']);
 	}
@@ -251,17 +259,20 @@ class JsonRpcDispatcherTest extends TestCase {
 		$limiter = $this->createStub(McpRateLimiter::class);
 		$limiter->method('allowRead')->willReturn(false);
 		$appManager = $this->createStub(IAppManager::class);
-		$dispatcher = new JsonRpcDispatcher(new ToolRegistry(
-			$this->listBoards,
-			$this->createStub(ListColumns::class),
-			$this->createStub(ListTickets::class),
-			$this->createStub(GetTicket::class),
-			...$this->writeToolStubs(),
-		), new SchemaValidator(), $limiter, $appManager, new McpConfig($this->createStub(IAppConfig::class)));
+		$dispatcher = new JsonRpcDispatcher(self::registry($this->listBoards, ...$this->readStubs, ...$this->writeToolStubs()), new SchemaValidator(), $limiter, $appManager, $this->app(new McpConfig($this->createStub(IAppConfig::class))));
 
 		$response = $dispatcher->dispatch($this->request('tools/call', ['name' => 'list_boards']), $this->legacyHeaders(), $this->caller);
 
 		$this->assertSame(429, $response->status);
+	}
+
+	/** Die Werkzeuge in Konstruktor-Reihenfolge von ProjektWerkTools. */
+	private static function registry(Tool ...$tools): ToolRegistry {
+		return new ToolRegistry(new ProjektWerkTools(...$tools));
+	}
+
+	private function app(McpConfig $config): ProjektWerkMcp {
+		return new ProjektWerkMcp($config, $this->createStub(EntitlementService::class), $this->createStub(AccountType::class));
 	}
 
 	/**
@@ -299,7 +310,7 @@ class JsonRpcDispatcherTest extends TestCase {
 	}
 
 	/**
-	 * @return list<\OCA\Projektwerk\Mcp\Tool> in Konstruktor-Reihenfolge von ToolRegistry, je mit eigenem Namen
+	 * @return list<\OCA\Projektwerk\Mcp\Core\Tool> in Konstruktor-Reihenfolge von ProjektWerkTools, je mit eigenem Namen
 	 */
 	private function writeToolStubs(): array {
 		$stubs = [];

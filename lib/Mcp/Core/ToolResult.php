@@ -5,22 +5,17 @@ declare(strict_types=1);
 /**
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
+ * MCP-Kit aus nc-app-tooling: nur per nc-mcp-sync ändern, --check meldet jede Abweichung.
  */
 
-namespace OCA\Projektwerk\Mcp;
+namespace OCA\Projektwerk\Mcp\Core;
 
-/**
- * Das Ergebnis eines Werkzeugaufrufs: strukturiert plus dieselben Daten als Text.
- */
+/** Strukturiert plus dieselben Daten als Text, weil nicht jeder Client structuredContent liest. */
 final class ToolResult {
 
-	/**
-	 * Eine Meldung für jedes „nicht gefunden", damit verborgen, gelöscht und nie
-	 * angelegt nicht unterscheidbar sind.
-	 */
-	public const NOT_FOUND = 'Not found. The board or ticket does not exist or is not visible to you.';
+	/** Eine Meldung für jedes „nicht gefunden“, damit verborgen und nie angelegt nicht unterscheidbar sind. */
+	public const NOT_FOUND = 'Not found. The item does not exist or is not visible to you.';
 
-	/** Obergrenze für den serialisierten Inhalt; Listen blättern darunter. */
 	public const MAX_BYTES = 65536;
 
 	/**
@@ -44,8 +39,8 @@ final class ToolResult {
 		return new self(null, $message, true);
 	}
 
-	public static function notFound(): self {
-		return self::error(self::NOT_FOUND);
+	public static function notFound(?string $message = null): self {
+		return self::error($message ?? self::NOT_FOUND);
 	}
 
 	public function isError(): bool {
@@ -57,6 +52,10 @@ final class ToolResult {
 	 */
 	public function structured(): ?array {
 		return $this->structured;
+	}
+
+	public function text(): string {
+		return $this->text;
 	}
 
 	/**
@@ -81,12 +80,9 @@ final class ToolResult {
 		return json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 	}
 
-	/**
-	 * Wie viele der Zeilen (ab Anfang) unter die Obergrenze passen; mindestens eine.
-	 *
-	 * @param list<array<string, mixed>> $rows
-	 */
+	/** @param list<array<string, mixed>> $rows */
 	public static function rowsThatFit(array $rows, int $reserve = 2048): int {
+		// Halbiert, weil die Daten zweimal hinausgehen: strukturiert und als Text.
 		$budget = intdiv(self::MAX_BYTES - $reserve, 2);
 		$used = 0;
 		foreach ($rows as $index => $row) {

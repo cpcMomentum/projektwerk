@@ -11,9 +11,10 @@ namespace OCA\Projektwerk\Mcp\Tools;
 
 use OCA\Projektwerk\Access\BoardAccess;
 use OCA\Projektwerk\Access\NotAMemberException;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
-use OCA\Projektwerk\Mcp\Tool;
-use OCA\Projektwerk\Mcp\ToolResult;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\Tool;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
 use OCA\Projektwerk\Service\BoardReadModel;
 use OCP\AppFramework\Db\DoesNotExistException;
 
@@ -57,7 +58,7 @@ class ListMembers implements Tool {
 		try {
 			$members = $this->boards->members($this->access->contextFor($caller->userId, $arguments['board_id']));
 		} catch (NotAMemberException|DoesNotExistException) {
-			return ToolResult::notFound();
+			return ToolResult::notFound(ProjektWerkMcp::NOT_FOUND);
 		}
 
 		return ToolResult::ok([

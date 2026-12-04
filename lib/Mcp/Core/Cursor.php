@@ -5,14 +5,12 @@ declare(strict_types=1);
 /**
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
+ * MCP-Kit aus nc-app-tooling: nur per nc-mcp-sync ändern, --check meldet jede Abweichung.
  */
 
-namespace OCA\Projektwerk\Mcp\Tools;
+namespace OCA\Projektwerk\Mcp\Core;
 
-/**
- * Undurchsichtiger Blätter-Cursor über einen Offset. Er trägt keine Berechtigung:
- * Jede Seite wird aus der gefilterten Menge des Aufrufers neu geschnitten.
- */
+/** Trägt keine Berechtigung: jede Seite wird aus der gefilterten Menge des Aufrufers neu geschnitten. */
 final class Cursor {
 
 	public static function encode(int $offset): string {

@@ -12,6 +12,7 @@ namespace OCA\Projektwerk\Mcp;
 use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\Db\Ticket;
 use OCA\Projektwerk\Db\TicketMapper;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
 
 /**
  * Kundensichtbares nur mit Admin-Schalter und `confirm_public: true`; verschärft nur, erlaubt nie.

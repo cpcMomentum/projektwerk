@@ -12,8 +12,8 @@ namespace OCA\Projektwerk\Tests\Integration;
 use OCA\Projektwerk\Access\BoardAccess;
 use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\Db\ColumnMapper;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
-use OCA\Projektwerk\Mcp\McpRateLimiter;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\McpRateLimiter;
 use OCA\Projektwerk\Mcp\Tools\GetTicket;
 use OCA\Projektwerk\Mcp\Tools\LinkFile;
 use OCA\Projektwerk\Service\BoardService;
@@ -219,7 +219,7 @@ class FileLinkTest extends IntegrationTestCase {
 		return $names;
 	}
 
-	private function tool(string $class, array $arguments): \OCA\Projektwerk\Mcp\ToolResult {
+	private function tool(string $class, array $arguments): \OCA\Projektwerk\Mcp\Core\ToolResult {
 		$limiter = $this->createStub(McpRateLimiter::class);
 		$limiter->method('allowWrite')->willReturn(true);
 		$parameters = (new \ReflectionClass($class))->getConstructor()?->getParameters() ?? [];

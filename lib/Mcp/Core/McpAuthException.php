@@ -5,9 +5,10 @@ declare(strict_types=1);
 /**
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
+ * MCP-Kit aus nc-app-tooling: nur per nc-mcp-sync ändern, --check meldet jede Abweichung.
  */
 
-namespace OCA\Projektwerk\Mcp;
+namespace OCA\Projektwerk\Mcp\Core;
 
 /**
  * Eine abgewiesene Anfrage, mit HTTP-Status und optionaler Bearer-Challenge.

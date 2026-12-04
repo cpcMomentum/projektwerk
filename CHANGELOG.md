@@ -6,6 +6,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Changed
+
+- **KI-Werkzeuge (MCP)**: Der MCP-Kern kommt jetzt aus dem gemeinsamen Kit in nc-app-tooling
+  (`lib/Mcp/Core/`, per `nc-mcp-sync`, in der CI per `mcp:check` geprüft). Werkzeuge, Antworten und
+  Fehlermeldungen sind unverändert (#547). Einzige Abweichung: Ein Gastkonto, das gesperrt ist
+  oder die App nicht freigegeben hat, bekommt wie jedes solche Konto 401 statt 403.
+
 ## [0.6.2] - 2026-11-24
 
 ### Fixed

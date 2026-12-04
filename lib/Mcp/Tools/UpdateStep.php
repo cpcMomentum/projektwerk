@@ -13,11 +13,12 @@ use OCA\Projektwerk\Access\BoardAccess;
 use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\Db\Step;
 use OCA\Projektwerk\Db\StepMapper;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\McpRateLimiter;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
 use OCA\Projektwerk\Mcp\McpAudit;
-use OCA\Projektwerk\Mcp\McpRateLimiter;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
 use OCA\Projektwerk\Mcp\PublicGuard;
-use OCA\Projektwerk\Mcp\ToolResult;
 use OCA\Projektwerk\Service\ContentLimits;
 use OCA\Projektwerk\Service\StepService;
 
@@ -100,7 +101,7 @@ class UpdateStep extends WriteTool {
 			static fn (Step $step): bool => (int)$step->getId() === $arguments['step_id'],
 		);
 		if ($belongs === []) {
-			return [ToolResult::notFound(), 0];
+			return [ToolResult::notFound(ProjektWerkMcp::NOT_FOUND), 0];
 		}
 
 		$step = $this->steps->update($viewer, $arguments['step_id'], $changes);

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace OCA\Projektwerk\Mcp;
 
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\McpAudit as CoreAudit;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Log\Audit\CriticalActionPerformedEvent;
 
@@ -18,10 +20,12 @@ use OCP\Log\Audit\CriticalActionPerformedEvent;
 class McpAudit {
 
 	public function __construct(
+		private CoreAudit $core,
 		private IEventDispatcher $events,
 	) {
 	}
 
+	/** Eigene Zeile, weil ein Sichtbarkeitswechsel Vorher und Nachher braucht. */
 	public function recordVisibility(AuthenticatedCaller $caller, int $boardId, int $ticketId, string $from, string $to): void {
 		$this->events->dispatchTyped(new CriticalActionPerformedEvent(
 			'ProjektWerk MCP: visibility of ticket %s on board %s changed from %s to %s by %s via client %s',
@@ -37,15 +41,6 @@ class McpAudit {
 	}
 
 	public function record(AuthenticatedCaller $caller, string $tool, int $boardId, int $ticketId): void {
-		$this->events->dispatchTyped(new CriticalActionPerformedEvent(
-			'ProjektWerk MCP: %s by %s on board %s ticket %s via client %s',
-			[
-				'tool' => $tool,
-				'user' => $caller->userId,
-				'board' => (string)$boardId,
-				'ticket' => (string)$ticketId,
-				'client' => $caller->clientId,
-			],
-		));
+		$this->core->record($caller, $tool, 'board ' . $boardId . ' ticket ' . $ticketId);
 	}
 }

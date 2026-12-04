@@ -5,13 +5,12 @@ declare(strict_types=1);
 /**
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
+ * MCP-Kit aus nc-app-tooling: nur per nc-mcp-sync ändern, --check meldet jede Abweichung.
  */
 
-namespace OCA\Projektwerk\Mcp\Tools;
+namespace OCA\Projektwerk\Mcp\Core;
 
-/**
- * Streng statt `new DateTimeImmutable()`, das auch „tomorrow“ schluckt; ohne Zone gilt die übergebene.
- */
+/** Streng statt `new DateTimeImmutable()`, das auch „tomorrow“ schluckt; ohne Zone gilt die übergebene. */
 final class DateArgument {
 
 	public const DATE = ['!Y-m-d'];

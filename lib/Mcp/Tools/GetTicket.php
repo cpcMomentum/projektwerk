@@ -12,9 +12,11 @@ namespace OCA\Projektwerk\Mcp\Tools;
 use OCA\Projektwerk\Access\BoardAccess;
 use OCA\Projektwerk\Access\NotAMemberException;
 use OCA\Projektwerk\Db\Step;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
-use OCA\Projektwerk\Mcp\Tool;
-use OCA\Projektwerk\Mcp\ToolResult;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\Cursor;
+use OCA\Projektwerk\Mcp\Core\Tool;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
 use OCA\Projektwerk\Service\TicketReadModel;
 use OCP\AppFramework\Db\DoesNotExistException;
 
@@ -81,7 +83,7 @@ class GetTicket implements Tool {
 				: $this->tickets->showByNumber($viewer, $arguments['ticket_number']);
 			$history = $this->tickets->history($viewer, (int)$data['ticket']->getId());
 		} catch (NotAMemberException|DoesNotExistException) {
-			return ToolResult::notFound();
+			return ToolResult::notFound(ProjektWerkMcp::NOT_FOUND);
 		}
 
 		$result = [
