@@ -17,6 +17,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Changed
 
+- **KI-Werkzeuge (MCP)**: Texte nennen KI-Werkzeuge allgemein statt nur Claude (Verwaltung, Setup-Check).
+  Die Anleitung `docs/mcp-setup.md` beschreibt Schlüssel als Standardweg und OAuth nur noch für claude.ai.
+  Werkzeuge mit Nur-Lese-Schlüssel erfahren in den Server-Hinweisen, dass sie nur lesen können (#390).
+
 - **KI-Werkzeuge (MCP)**: Der MCP-Kern kommt jetzt aus dem gemeinsamen Kit in nc-app-tooling
   (`lib/Mcp/Core/`, per `nc-mcp-sync`, in der CI per `mcp:check` geprüft). Werkzeuge, Antworten und
   Fehlermeldungen sind unverändert (#547). Einzige Abweichung: Ein Gastkonto, das gesperrt ist

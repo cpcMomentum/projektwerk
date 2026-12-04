@@ -95,5 +95,15 @@ class McpSetupCheckTest extends TestCase {
 		}
 		$this->assertCount(5, explode("\n\n", $text));
 		$this->assertStringContainsString('nach 900 Sekunden', $text);
+		$this->assertStringContainsString('Verwaltung › KI-Zugriff', $text);
+		$this->assertStringNotContainsString('Claude', $text);
+	}
+
+	public function testTheNameNamesNoVendor(): void {
+		$l10n = $this->createStub(IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+		$check = new McpSetupCheck($this->createStub(McpSettings::class), $this->createStub(McpDiagnosis::class), $l10n);
+
+		$this->assertSame('ProjektWerk: MCP-Endpunkt für KI-Werkzeuge', $check->getName());
 	}
 }

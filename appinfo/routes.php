@@ -203,8 +203,8 @@ return [
 		['name' => 'license#refresh', 'url' => '/api/v1/admin/license/refresh', 'verb' => 'POST'],
 		['name' => 'license#destroy', 'url' => '/api/v1/admin/license', 'verb' => 'DELETE'],
 
-		// MCP-Endpunkt fuer Claude (#343), Bearer-Token statt Sitzung. Keine OCS-Route:
-		// Claude sendet kein `OCS-APIRequest` und bekaeme 412.
+		// MCP-Endpunkt fuer KI-Werkzeuge, Bearer-Token statt Sitzung. Keine OCS-Route:
+		// MCP-Clients senden kein `OCS-APIRequest` und bekaemen 412.
 		['name' => 'mcp#handle', 'url' => '/mcp', 'verb' => 'POST'],
 		['name' => 'mcp#methodNotAllowed', 'url' => '/mcp', 'verb' => 'GET'],
 		['name' => 'mcp#methodNotAllowed', 'url' => '/mcp', 'verb' => 'DELETE', 'postfix' => 'delete'],
