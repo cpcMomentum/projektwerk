@@ -11,11 +11,16 @@ namespace OCA\Projektwerk\Mcp;
 
 use OCA\Projektwerk\AppInfo\Application;
 use OCA\Projektwerk\Mcp\Core\McpApp;
+use OCA\Projektwerk\Mcp\Core\McpCredentials;
 use OCA\Projektwerk\Service\AccountType;
 use OCA\Projektwerk\Service\EntitlementService;
 
 /** Die ProjektWerk-Seite des MCP-Kerns. Gäste bleiben draußen, bis oidc auf der Guests-Allowlist steht und geprüft ist. */
-class ProjektWerkMcp implements McpApp {
+class ProjektWerkMcp implements McpApp, McpCredentials {
+
+	public const KEY_PREFIX = 'pwmcp_';
+	public const KEY_TABLE = 'pwerk_mcp_keys';
+	public const ACCESS_TABLE = 'pwerk_mcp_access';
 
 	/** Eine Meldung für jedes „nicht gefunden“, damit verborgen, gelöscht und nie angelegt nicht unterscheidbar sind. */
 	public const NOT_FOUND = 'Not found. The board or ticket does not exist or is not visible to you.';
@@ -62,6 +67,18 @@ class ProjektWerkMcp implements McpApp {
 
 	public function licenseMessage(): string {
 		return 'AI access to ProjektWerk requires WerkPlus. Ask your Nextcloud administrator to activate a WerkPlus license.';
+	}
+
+	public function keyPrefix(): string {
+		return self::KEY_PREFIX;
+	}
+
+	public function keyTable(): string {
+		return self::KEY_TABLE;
+	}
+
+	public function accessTable(): string {
+		return self::ACCESS_TABLE;
 	}
 
 	public function refusal(string $userId): ?string {

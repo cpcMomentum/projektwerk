@@ -303,7 +303,9 @@ final class ReadPathRegistry {
 		// existiert nicht.
 		'replyMailbox#config' => 'Instanz-weite IMAP-Einstellungen (admin-only, ohne Passwort), '
 			. 'keine Board-/Vorgangsdaten.',
-		'aiAccess#show' => 'Instanz-weiter Schalter für KI-Schreiben (admin-only), keine Board-/Vorgangsdaten.',
+		'aiAccess#show' => 'Instanz-weite KI-Einstellungen und Zugriffsliste (admin-only), keine Board-/Vorgangsdaten.',
+		'mcpKey#index' => 'Liefert nur die eigenen App-Schlüssel der Person (ohne Hash) und Instanz-Schalter, '
+			. 'keine Board-/Vorgangsdaten.',
 		'license#show' => 'Lizenzstand der Instanz (admin-only), keine Board-/Vorgangsdaten.',
 		// Das „Was ist neu?"-Fenster (#315) liest allein die ausgelieferte
 		// whatsnew.json und die Nutzer-Marke (`whatsnew_last_seen`). Kein Mapper,

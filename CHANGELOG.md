@@ -6,6 +6,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **KI-Werkzeuge (MCP)**: Eigene Schlüssel für KI-Werkzeuge neben OAuth (#390). In der Datenbank liegt nur
+  der Hash. Schlüssel laufen ab (Standard 90 Tage, einstellbar von 1 bis 365), jede Person hat höchstens 5,
+  wahlweise nur lesend. Der Admin schaltet den MCP ohne `occ` ein, trägt OAuth-Clients ein, stellt die Frist
+  ein und sperrt einzelne Zugänge. Beim Löschen eines Kontos verschwinden dessen Schlüssel. Die Oberfläche
+  dazu folgt.
+
 ### Changed
 
 - **KI-Werkzeuge (MCP)**: Der MCP-Kern kommt jetzt aus dem gemeinsamen Kit in nc-app-tooling

@@ -56,7 +56,8 @@ class McpConfigTest extends TestCase {
 		$this->assertSame(['a', 'b'], $this->settings($full)->allowedClients());
 		$this->assertFalse($this->settings(['mcp_enabled' => 'no'] + $full)->isEnabled());
 		$this->assertFalse($this->settings(['mcp_resource_url' => ''] + $full)->isEnabled());
-		$this->assertFalse($this->settings(['mcp_allowed_clients' => ' , '] + $full)->isEnabled());
+		// App-Schlüssel brauchen keinen zugelassenen oidc-Client.
+		$this->assertTrue($this->settings(['mcp_allowed_clients' => ' , '] + $full)->isEnabled());
 	}
 
 	public function testPublicWriteIsOffUnlessSwitchedOn(): void {

@@ -10,8 +10,11 @@ declare(strict_types=1);
 namespace OCA\Projektwerk\Tests\Unit\Mcp;
 
 use OCA\Projektwerk\Mcp\Core\BearerAuthenticator;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
 use OCA\Projektwerk\Mcp\Core\McpAuthException;
+use OCA\Projektwerk\Mcp\Core\McpKeyStore;
 use OCA\Projektwerk\Mcp\Core\McpSettings;
+use OCA\Projektwerk\Mcp\Core\ResolvedKey;
 use OCA\Projektwerk\Mcp\Core\TokenValidator;
 use OCA\Projektwerk\Mcp\McpConfig;
 use OCA\Projektwerk\Mcp\ProjektWerkMcp;
@@ -21,9 +24,11 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
+use OCP\Security\Bruteforce\IThrottler;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
@@ -39,6 +44,8 @@ class BearerAuthenticatorTest extends TestCase {
 	private bool $userEnabled = true;
 	private bool $appEnabledForUser = true;
 	private bool $userExists = true;
+	private ?string $blockedReason = null;
+	private ?ResolvedKey $resolvedKey = null;
 	/** @var array<string, mixed> */
 	private array $cache = [];
 	/** @var list<string> */
@@ -51,6 +58,8 @@ class BearerAuthenticatorTest extends TestCase {
 		$this->config->method('allowedClients')->willReturn([self::CLIENT]);
 		$this->validator = $this->createStub(TokenValidator::class);
 		$this->accountType = $this->createStub(AccountType::class);
+		$this->blockedReason = null;
+		$this->resolvedKey = null;
 	}
 
 	public function testDisabledEndpointIs404(): void {
@@ -173,6 +182,40 @@ class BearerAuthenticatorTest extends TestCase {
 		$this->assertSame('anna', $caller->userId);
 	}
 
+	private function key(): string {
+		return 'pwmcp_' . str_repeat('a', 43);
+	}
+
+	public function testAKeyResolvesToTheCallerWithViaKeyAndReadOnly(): void {
+		$this->resolvedKey = new ResolvedKey('anna', '7', true);
+
+		$caller = $this->authenticator()->authenticate('Bearer ' . $this->key());
+
+		$this->assertSame('anna', $caller->userId);
+		$this->assertSame(AuthenticatedCaller::VIA_KEY, $caller->via);
+		$this->assertTrue($caller->readOnly);
+		$this->assertSame('7', $caller->keyId);
+		$this->assertSame('key:7', $caller->clientId);
+	}
+
+	public function testAnUnknownKeyIs401(): void {
+		$this->assertRejected(401, null, fn () => $this->authenticator()->authenticate('Bearer ' . $this->key()));
+	}
+
+	public function testABlockedCallerIs403(): void {
+		$this->resolvedKey = new ResolvedKey('anna', '7', false);
+		$this->blockedReason = 'Zugriff gesperrt';
+
+		$this->assertRejected(403, null, fn () => $this->authenticator()->authenticate('Bearer ' . $this->key()));
+	}
+
+	public function testABlockedOauthCallerIs403Too(): void {
+		$this->validator->method('userIdFor')->willReturn('anna');
+		$this->blockedReason = 'Zugriff gesperrt';
+
+		$this->assertRejected(403, null, fn () => $this->authenticator()->authenticate('Bearer ' . $this->token()));
+	}
+
 	private function authenticator(?McpSettings $config = null): BearerAuthenticator {
 		$urls = $this->createStub(IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturn(self::PRM);
@@ -208,7 +251,14 @@ class BearerAuthenticatorTest extends TestCase {
 
 		$app = new ProjektWerkMcp($this->createStub(McpConfig::class), $this->createStub(EntitlementService::class), $this->accountType);
 
-		return new BearerAuthenticator($config ?? $this->config, $this->validator, $app, $urls, $users, $apps, $time, $factory, $logger);
+		$keys = $this->createStub(McpKeyStore::class);
+		$keys->method('isKey')->willReturnCallback(static fn (string $token): bool => str_starts_with($token, 'pwmcp_'));
+		$keys->method('resolve')->willReturnCallback(fn (): ?ResolvedKey => $this->resolvedKey);
+		$keys->method('blockedReason')->willReturnCallback(fn (): ?string => $this->blockedReason);
+		$request = $this->createStub(IRequest::class);
+		$request->method('getRemoteAddress')->willReturn('127.0.0.1');
+
+		return new BearerAuthenticator($config ?? $this->config, $this->validator, $app, $urls, $users, $apps, $time, $factory, $logger, $keys, $request, $this->createStub(IThrottler::class));
 	}
 
 	/**

@@ -842,7 +842,13 @@
 		"hat eine Datei oder einen Ordner verknüpft": "hat eine Datei oder einen Ordner verknüpft",
 		"hat eine Verknüpfung entfernt": "hat eine Verknüpfung entfernt",
 		"Ist der Schalter aus, lehnt ProjektWerk jede KI-Änderung an Vorgängen ab, die der Kunde sieht, und die KI kann keinen Vorgang für den Kunden sichtbar machen. Ist er an, muss die KI vor jeder solchen Änderung nachfragen. Dateien aus der Nextcloud hängt die KI nie an kundensichtbare Vorgänge an.": "Ist der Schalter aus, lehnt ProjektWerk jede KI-Änderung an Vorgängen ab, die der Kunde sieht, und die KI kann keinen Vorgang für den Kunden sichtbar machen. Ist er an, muss die KI vor jeder solchen Änderung nachfragen. Dateien aus der Nextcloud hängt die KI nie an kundensichtbare Vorgänge an.",
-		"ProjektWerk liest neue Mails aus dem angegebenen Ordner. Übernommene Antworten verschiebt es danach in den Unterordner „ProjektWerk/Verarbeitet“, alle anderen Mails nach „ProjektWerk/Nicht zugeordnet“. Gelöscht wird nichts.": "ProjektWerk liest neue Mails aus dem angegebenen Ordner. Übernommene Antworten verschiebt es danach in den Unterordner „ProjektWerk/Verarbeitet“, alle anderen Mails nach „ProjektWerk/Nicht zugeordnet“. Gelöscht wird nichts."
+		"ProjektWerk liest neue Mails aus dem angegebenen Ordner. Übernommene Antworten verschiebt es danach in den Unterordner „ProjektWerk/Verarbeitet“, alle anderen Mails nach „ProjektWerk/Nicht zugeordnet“. Gelöscht wird nichts.": "ProjektWerk liest neue Mails aus dem angegebenen Ordner. Übernommene Antworten verschiebt es danach in den Unterordner „ProjektWerk/Verarbeitet“, alle anderen Mails nach „ProjektWerk/Nicht zugeordnet“. Gelöscht wird nichts.",
+		"Der KI-Zugriff ist auf dieser Instanz ausgeschaltet.": "Der KI-Zugriff ist auf dieser Instanz ausgeschaltet.",
+		"Es sind höchstens %d gültige Schlüssel möglich. Widerrufe zuerst einen anderen.": "Es sind höchstens %d gültige Schlüssel möglich. Widerrufe zuerst einen anderen.",
+		"Der Name darf nicht leer sein und höchstens %d Zeichen haben.": "Der Name darf nicht leer sein und höchstens %d Zeichen haben.",
+		"Gastkonten haben keinen KI-Zugriff.": "Gastkonten haben keinen KI-Zugriff.",
+		"Ungültige Client-ID.": "Ungültige Client-ID.",
+		"Die Gültigkeit muss zwischen %1$s und %2$s Tagen liegen.": "Die Gültigkeit muss zwischen %1$s und %2$s Tagen liegen."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

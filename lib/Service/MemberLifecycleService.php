@@ -14,6 +14,7 @@ use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\AppInfo\Application;
 use OCA\Projektwerk\Db\ProjectLog;
 use OCA\Projektwerk\Db\TicketLog;
+use OCA\Projektwerk\Mcp\Core\McpKeyStore;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
@@ -51,6 +52,7 @@ class MemberLifecycleService {
 		private TicketLogService $log,
 		private IAppConfig $config,
 		private ProjectLogService $projectLog,
+		private McpKeyStore $mcpKeys,
 	) {
 	}
 
@@ -81,6 +83,8 @@ class MemberLifecycleService {
 			$projekte = $this->projekteVon($userId);
 			$this->entferneMitgliedschaften($userId);
 			$this->entferneEinstellungen($userId);
+			// App-Schlüssel und Zugriffsliste des MCP-Zugangs gehen mit dem Konto.
+			$this->mcpKeys->deleteForUser($userId);
 
 			$this->db->commit();
 

@@ -89,11 +89,11 @@ class McpSetupCheckTest extends TestCase {
 		$problems = $diagnosis->problems();
 		$text = (string)(new McpSetupCheck($mcp, $diagnosis, $l10n))->run()->getDescription();
 
-		$this->assertCount(7, $problems, 'Alle Kennungen des Kits sollen hier ausgelöst werden.');
+		$this->assertCount(5, $problems, 'Alle Kennungen, die für ProjektWerk auftreten können, sollen hier ausgelöst werden (ohne oidc und Clients).');
 		foreach (array_keys($problems) as $problem) {
 			$this->assertStringNotContainsString($problem, $text, 'Ohne eigenen Text: ' . $problem);
 		}
-		$this->assertCount(7, explode("\n\n", $text));
+		$this->assertCount(5, explode("\n\n", $text));
 		$this->assertStringContainsString('nach 900 Sekunden', $text);
 	}
 }
