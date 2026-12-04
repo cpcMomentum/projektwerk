@@ -75,3 +75,12 @@ export function germanDate(iso: string | null): string {
 export function isOverdue(iso: string | null): boolean {
 	return iso !== null && iso !== '' && iso < heute()
 }
+
+/**
+ * Unix-Sekunden als Datum in der Sprache des Browsers, oder `''` für null.
+ *
+ * @param seconds Zeitpunkt in Unix-Sekunden, oder null.
+ */
+export function formatUnixDate(seconds: number | null): string {
+	return seconds === null ? '' : new Date(seconds * 1000).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit', year: 'numeric' })
+}

@@ -110,6 +110,9 @@
 					</section>
 				</div>
 
+				<!-- KI-Werkzeuge: nur sichtbar, wenn die Verwaltung den MCP-Zugang eingeschaltet hat und die Lizenz ihn freigibt. -->
+				<McpKeysSettings v-if="mcpSichtbar" v-show="activeSection === 'ki'" :initial="mcp as McpKeyList" />
+
 				<!--
 					**Benachrichtigungen** (#195) — „Wie" und „Wovon", zwei Fragen,
 					zwei Formen.
@@ -238,6 +241,7 @@
 
 <script lang="ts">
 import type { SettingsGroup } from '@/components/PwSettingsNav.vue'
+import type { McpKeyList } from '@/services/mcpKeys'
 import type { Channel, NotifyEvent, NotifyPrefs, PrefKey } from '@/services/notifyPrefs'
 import type { Board } from '@/types/board'
 
@@ -251,10 +255,13 @@ import CheckIcon from 'vue-material-design-icons/CheckCircleOutline.vue'
 import FolderIcon from 'vue-material-design-icons/Folder.vue'
 import FolderOutlineIcon from 'vue-material-design-icons/FolderOutline.vue'
 import GithubIcon from 'vue-material-design-icons/Github.vue'
+import RobotOutlineIcon from 'vue-material-design-icons/RobotOutline.vue'
 import FolderPicker from '@/components/FolderPicker.vue'
+import McpKeysSettings from '@/components/McpKeysSettings.vue'
 import PwSettingsNav from '@/components/PwSettingsNav.vue'
 import { fetchBoards } from '@/services/boards'
 import { clearGithubToken, fetchGithubTokenStatus, setGithubToken } from '@/services/github'
+import { fetchMcpKeys } from '@/services/mcpKeys'
 import { clearNotifyOverrides, fetchNotifyPrefs, setNotifyPref } from '@/services/notifyPrefs'
 import { fetchPrivateFolder, setPrivateFolder } from '@/services/privateFolder'
 import { showFailure } from '@/services/toast'
@@ -279,7 +286,7 @@ import { showFailure } from '@/services/toast'
 export default defineComponent({
 	name: 'MySettingsView',
 
-	components: { AlertIcon, CheckIcon, FolderIcon, FolderPicker, NcButton, NcTextField, PwSettingsNav },
+	components: { AlertIcon, CheckIcon, FolderIcon, FolderPicker, McpKeysSettings, NcButton, NcTextField, PwSettingsNav },
 
 	data() {
 		return {
@@ -297,11 +304,23 @@ export default defineComponent({
 			githubTokenPresent: false,
 			/** Der eingegebene Token, bis er gespeichert wird. Nach dem Speichern geleert. */
 			githubTokenEntwurf: '',
+			/** Der Stand der KI-Schlüssel, oder null (Gast, Fehler, noch nicht geladen). */
+			mcp: null as McpKeyList | null,
 		}
 	},
 
 	computed: {
+		/** Ob der KI-Zugang eingeschaltet und lizenziert ist. */
+		mcpSichtbar(): boolean {
+			return this.mcp !== null && this.mcp.enabled && this.mcp.licensed
+		},
+
 		navGroups(): SettingsGroup[] {
+			const verbindungen = [{ key: 'github', label: 'GitHub', icon: GithubIcon }]
+			if (this.mcpSichtbar) {
+				verbindungen.push({ key: 'ki', label: t('projektwerk', 'KI-Werkzeuge'), icon: RobotOutlineIcon })
+			}
+
 			return [
 				{
 					key: 'allgemein',
@@ -314,7 +333,7 @@ export default defineComponent({
 				{
 					key: 'verbindungen',
 					label: t('projektwerk', 'Verbindungen'),
-					items: [{ key: 'github', label: 'GitHub', icon: GithubIcon }],
+					items: verbindungen,
 				},
 			]
 		},
@@ -414,6 +433,15 @@ export default defineComponent({
 				this.githubTokenPresent = present
 			} catch (e) {
 				showFailure(e, t('projektwerk', 'Der GitHub-Token-Status konnte nicht geladen werden'))
+			}
+
+			// Die KI-Schlüssel getrennt; Gäste bekommen 403 und sehen den Bereich ohne Meldung nicht.
+			try {
+				this.mcp = await fetchMcpKeys()
+			} catch (e) {
+				if ((e as { status?: number }).status !== 403) {
+					showFailure(e, t('projektwerk', 'Die KI-Schlüssel konnten nicht geladen werden'))
+				}
 			}
 		},
 

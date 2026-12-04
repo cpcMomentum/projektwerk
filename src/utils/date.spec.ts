@@ -8,7 +8,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { asDate, germanDate, heute, isOverdue, toIsoDay } from '@/utils/date'
+import { asDate, formatUnixDate, germanDate, heute, isOverdue, toIsoDay } from '@/utils/date'
 
 describe('Datumshelfer', () => {
 	it('macht aus einem Tag ein Date und zurück, ohne ihn zu verschieben', () => {
@@ -53,5 +53,15 @@ describe('Datumshelfer', () => {
 		it('nennt heute im lokalen Format', () => {
 			expect(heute()).toMatch(/^\d{4}-\d{2}-\d{2}$/)
 		})
+	})
+})
+
+describe('formatUnixDate', () => {
+	it('gibt für null einen leeren Text zurück', () => {
+		expect(formatUnixDate(null)).toBe('')
+	})
+
+	it('formatiert Unix-Sekunden als Datum mit Jahr', () => {
+		expect(formatUnixDate(1700000000)).toContain('2023')
 	})
 })
