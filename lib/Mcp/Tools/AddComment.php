@@ -11,11 +11,11 @@ namespace OCA\Projektwerk\Mcp\Tools;
 
 use OCA\Projektwerk\Access\BoardAccess;
 use OCA\Projektwerk\Access\ViewerContext;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\McpRateLimiter;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
 use OCA\Projektwerk\Mcp\McpAudit;
-use OCA\Projektwerk\Mcp\McpRateLimiter;
 use OCA\Projektwerk\Mcp\PublicGuard;
-use OCA\Projektwerk\Mcp\ToolResult;
 use OCA\Projektwerk\Service\CommentService;
 
 class AddComment extends WriteTool {
@@ -68,7 +68,7 @@ class AddComment extends WriteTool {
 		if ($refusal !== null) {
 			return [$refusal, 0];
 		}
-		if ($ticket->getVisibility() === PublicGuard::VISIBILITY_PUBLIC && !$this->limits->allowWrite($caller, 'public_comment')) {
+		if ($ticket->getVisibility() === PublicGuard::VISIBILITY_PUBLIC && !$this->limits->allowWrite($caller, 'public_comment', self::WRITE_LIMITS['public_comment'])) {
 			return [ToolResult::error('Rate limit for customer-visible comments exceeded. Try again later.'), 0];
 		}
 

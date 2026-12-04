@@ -14,7 +14,7 @@ use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\Db\ColumnMapper;
 use OCA\Projektwerk\Db\Ticket;
 use OCA\Projektwerk\Db\TicketMapper;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
 use OCA\Projektwerk\Mcp\Tools\SearchTickets;
 use OCA\Projektwerk\Service\BoardService;
 use OCA\Projektwerk\Service\TicketService;

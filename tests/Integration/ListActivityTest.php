@@ -11,12 +11,12 @@ namespace OCA\Projektwerk\Tests\Integration;
 
 use OCA\Projektwerk\Access\BoardAccess;
 use OCA\Projektwerk\Access\ViewerContext;
+use OCA\Projektwerk\Db\ColumnMapper;
 use OCA\Projektwerk\Db\Comment;
 use OCA\Projektwerk\Db\CommentMapper;
-use OCA\Projektwerk\Db\ColumnMapper;
 use OCA\Projektwerk\Db\Ticket;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
-use OCA\Projektwerk\Mcp\ToolResult;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
 use OCA\Projektwerk\Mcp\Tools\ListActivity;
 use OCA\Projektwerk\Service\BoardService;
 use OCA\Projektwerk\Service\CommentService;

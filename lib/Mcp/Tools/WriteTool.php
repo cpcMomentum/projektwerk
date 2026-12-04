@@ -13,12 +13,13 @@ use OCA\Projektwerk\Access\BoardAccess;
 use OCA\Projektwerk\Access\NotAMemberException;
 use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\Db\Ticket;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\McpRateLimiter;
+use OCA\Projektwerk\Mcp\Core\Tool;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
 use OCA\Projektwerk\Mcp\McpAudit;
-use OCA\Projektwerk\Mcp\McpRateLimiter;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
 use OCA\Projektwerk\Mcp\PublicGuard;
-use OCA\Projektwerk\Mcp\Tool;
-use OCA\Projektwerk\Mcp\ToolResult;
 use OCA\Projektwerk\Service\ConflictException;
 use OCA\Projektwerk\Service\GithubTransferException;
 use OCA\Projektwerk\Service\NoFolderException;
@@ -39,6 +40,15 @@ abstract class WriteTool implements Tool {
 		'description' => 'Set to true only after the user explicitly confirmed a change to a customer-visible ticket.',
 	];
 
+	/** Schreibbudgets je Person und Stunde, passend zu den REST-Grenzen. */
+	public const WRITE_LIMITS = [
+		'create_ticket' => 60,
+		'comment' => 120,
+		'public_comment' => 10,
+		'attachment' => 60,
+		'write' => 120,
+	];
+
 	public function __construct(
 		protected BoardAccess $access,
 		protected PublicGuard $guard,
@@ -47,7 +57,7 @@ abstract class WriteTool implements Tool {
 	) {
 	}
 
-	/** @return key-of<McpRateLimiter::WRITE_LIMITS> */
+	/** @return key-of<self::WRITE_LIMITS> */
 	protected function bucket(): string {
 		return 'write';
 	}
@@ -60,7 +70,7 @@ abstract class WriteTool implements Tool {
 	 * @param array<string, mixed> $arguments
 	 */
 	public function call(AuthenticatedCaller $caller, array $arguments): ToolResult {
-		if (!$this->rateLimiter->allowWrite($caller, $this->bucket())) {
+		if (!$this->rateLimiter->allowWrite($caller, $this->bucket(), self::WRITE_LIMITS[$this->bucket()])) {
 			return ToolResult::error('Rate limit for this kind of change exceeded. Try again later.');
 		}
 
@@ -71,7 +81,7 @@ abstract class WriteTool implements Tool {
 			}
 			[$result, $ticketId] = $this->write($caller, $viewer, $arguments);
 		} catch (NotAMemberException|DoesNotExistException) {
-			return ToolResult::notFound();
+			return ToolResult::notFound(ProjektWerkMcp::NOT_FOUND);
 		} catch (ConflictException) {
 			return ToolResult::error('Someone changed this ticket at the same time. Read it again with get_ticket and retry.');
 		} catch (NotOwningSideException|GithubTransferException|NoFolderException|NotPermittedException|\InvalidArgumentException $e) {

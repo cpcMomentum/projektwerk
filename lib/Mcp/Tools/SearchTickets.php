@@ -15,9 +15,11 @@ use OCA\Projektwerk\Db\Column;
 use OCA\Projektwerk\Db\ColumnMapper;
 use OCA\Projektwerk\Db\Ticket;
 use OCA\Projektwerk\Db\TicketMapper;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
-use OCA\Projektwerk\Mcp\Tool;
-use OCA\Projektwerk\Mcp\ToolResult;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\Cursor;
+use OCA\Projektwerk\Mcp\Core\Tool;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
 use OCA\Projektwerk\Service\BoardReadModel;
 
 class SearchTickets implements Tool {
@@ -84,11 +86,11 @@ class SearchTickets implements Tool {
 			try {
 				$this->access->contextFor($caller->userId, $boardId);
 			} catch (NotAMemberException) {
-				return ToolResult::notFound();
+				return ToolResult::notFound(ProjektWerkMcp::NOT_FOUND);
 			}
 		}
 		if ($projectId !== null && !in_array($projectId, array_map(static fn (array $b): int => (int)$b['projectId'], $boards), true)) {
-			return ToolResult::notFound();
+			return ToolResult::notFound(ProjektWerkMcp::NOT_FOUND);
 		}
 		if ($boardId !== null && $projectId !== null && (int)($boards[$boardId]['projectId'] ?? 0) !== $projectId) {
 			return ToolResult::error('board_id does not belong to project_id. Pass only one of them.');

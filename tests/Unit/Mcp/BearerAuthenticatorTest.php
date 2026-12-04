@@ -9,11 +9,14 @@ declare(strict_types=1);
 
 namespace OCA\Projektwerk\Tests\Unit\Mcp;
 
-use OCA\Projektwerk\Mcp\BearerAuthenticator;
-use OCA\Projektwerk\Mcp\McpAuthException;
+use OCA\Projektwerk\Mcp\Core\BearerAuthenticator;
+use OCA\Projektwerk\Mcp\Core\McpAuthException;
+use OCA\Projektwerk\Mcp\Core\McpSettings;
+use OCA\Projektwerk\Mcp\Core\TokenValidator;
 use OCA\Projektwerk\Mcp\McpConfig;
-use OCA\Projektwerk\Mcp\TokenValidator;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
 use OCA\Projektwerk\Service\AccountType;
+use OCA\Projektwerk\Service\EntitlementService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\ICache;
@@ -30,7 +33,7 @@ class BearerAuthenticatorTest extends TestCase {
 	private const PRM = 'https://cloud.example/apps/projektwerk/mcp/oauth-protected-resource';
 	private const CLIENT = 'claude-client';
 
-	private McpConfig $config;
+	private McpSettings $config;
 	private TokenValidator $validator;
 	private AccountType $accountType;
 	private bool $userEnabled = true;
@@ -42,7 +45,7 @@ class BearerAuthenticatorTest extends TestCase {
 	private array $warnungen = [];
 
 	protected function setUp(): void {
-		$this->config = $this->createStub(McpConfig::class);
+		$this->config = $this->createStub(McpSettings::class);
 		$this->config->method('isEnabled')->willReturn(true);
 		$this->config->method('resourceUrl')->willReturn(self::RESOURCE);
 		$this->config->method('allowedClients')->willReturn([self::CLIENT]);
@@ -51,7 +54,7 @@ class BearerAuthenticatorTest extends TestCase {
 	}
 
 	public function testDisabledEndpointIs404(): void {
-		$config = $this->createStub(McpConfig::class);
+		$config = $this->createStub(McpSettings::class);
 		$config->method('isEnabled')->willReturn(false);
 
 		$this->assertRejected(404, null, fn () => $this->authenticator($config)->authenticate('Bearer ' . $this->token()));
@@ -153,6 +156,15 @@ class BearerAuthenticatorTest extends TestCase {
 		$this->assertRejected(403, null, fn () => $this->authenticator()->authenticate('Bearer ' . $this->token()));
 	}
 
+	/** Seit dem MCP-Kit greift die Kontoprüfung vor der Gastsperre: gleiche Antwort wie für jedes gesperrte Konto. */
+	public function testAGuestTheWebUiWouldTurnAwayGetsTheAccountAnswer(): void {
+		$this->validator->method('userIdFor')->willReturn('anna');
+		$this->accountType->method('isGuest')->willReturn(true);
+		$this->appEnabledForUser = false;
+
+		$this->assertRejected(401, null, fn () => $this->authenticator()->authenticate('Bearer ' . $this->token()));
+	}
+
 	public function testAudienceMayBeAList(): void {
 		$this->validator->method('userIdFor')->willReturn('anna');
 
@@ -161,7 +173,7 @@ class BearerAuthenticatorTest extends TestCase {
 		$this->assertSame('anna', $caller->userId);
 	}
 
-	private function authenticator(?McpConfig $config = null): BearerAuthenticator {
+	private function authenticator(?McpSettings $config = null): BearerAuthenticator {
 		$urls = $this->createStub(IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturn(self::PRM);
 
@@ -194,7 +206,9 @@ class BearerAuthenticatorTest extends TestCase {
 			}
 		};
 
-		return new BearerAuthenticator($config ?? $this->config, $this->validator, $this->accountType, $urls, $users, $apps, $time, $factory, $logger);
+		$app = new ProjektWerkMcp($this->createStub(McpConfig::class), $this->createStub(EntitlementService::class), $this->accountType);
+
+		return new BearerAuthenticator($config ?? $this->config, $this->validator, $app, $urls, $users, $apps, $time, $factory, $logger);
 	}
 
 	/**

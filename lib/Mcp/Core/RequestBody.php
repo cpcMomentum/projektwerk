@@ -5,14 +5,12 @@ declare(strict_types=1);
 /**
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
+ * MCP-Kit aus nc-app-tooling: nur per nc-mcp-sync ändern, --check meldet jede Abweichung.
  */
 
-namespace OCA\Projektwerk\Mcp;
+namespace OCA\Projektwerk\Mcp\Core;
 
-/**
- * Der rohe Anfragerumpf. `IRequest` liefert nur die bereits zerlegten Parameter, und daraus
- * ließe sich ein Batch-Array nicht mehr von einem Objekt unterscheiden.
- */
+/** Roh statt über IRequest, weil sich in den zerlegten Parametern ein Batch nicht von einem Objekt unterscheiden lässt. */
 class RequestBody {
 
 	public const MAX_BYTES = 1048576;

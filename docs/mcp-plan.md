@@ -129,6 +129,8 @@ One internal and one external test account each:
 
 ### 3.2 Components (all new files in this app)
 
+> **Update 2026-12-04 (#547):** The core (auth, JSON-RPC, budgets, schema validation, results, audit line, diagnosis) no longer lives directly in `lib/Mcp/`. `nc-mcp-sync` copies it from nc-app-tooling into `lib/Mcp/Core/`; never edit it there by hand. ProjektWerk supplies `ProjektWerkMcp` (description, licence, guest refusal), `ProjektWerkTools` (tool list), `McpConfig` (only `mcp_public_write`), `McpAudit`, `PublicGuard` and the tools in `lib/Mcp/Tools/`.
+
 | Component | File | Responsibility |
 |-----------|------|----------------|
 | MCP endpoint | `lib/Controller/McpController.php` | `handle()` for POST, `methodNotAllowed()` for GET and DELETE (405). Attributes: `#[PublicPage] #[NoCSRFRequired] #[AnonRateLimit(limit: 600, period: 60)]`. Bodies over 1 MB → 413. |
@@ -222,7 +224,7 @@ One internal and one external test account each:
    - Otherwise `client_id` (or `azp`) must be in `mcp_allowed_clients`.
    - The scope must include `openid` in both cases.
    - On failure, return **401** `invalid_token`. This stops tokens minted for other OIDC relying parties on the same instance from being replayed here.
-6. If `AccountType::isGuest($userId)` is true, return **403**. Guests are not supported (section 5.1). This avoids a group allowlist, so the `IGroupManager` ban in `lib/Mcp` holds.
+6. If `AccountType::isGuest($userId)` is true, return **403**. Since #547 this runs after step 7 (kit order): a guest who is disabled or lacks the app gets step 7's 401 instead. Guests are not supported (section 5.1). This avoids a group allowlist, so the `IGroupManager` ban in `lib/Mcp` holds.
 7. The user must exist and be enabled (`IUserManager`). Otherwise return **401** `invalid_token`.
 
 **Execution.**

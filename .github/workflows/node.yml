@@ -71,6 +71,10 @@ jobs:
       - name: Was-ist-neu-Schema
         run: npm run whatsnew:check
 
+      # Der MCP-Kern in lib/Mcp/Core kommt nur per nc-mcp-sync aus nc-app-tooling.
+      - name: MCP-Kern unveraendert
+        run: npm run mcp:check
+
       - name: Typecheck
         run: npm run typecheck
 

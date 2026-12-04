@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 namespace OCA\Projektwerk\Mcp\Tools;
 
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
-use OCA\Projektwerk\Mcp\Tool;
-use OCA\Projektwerk\Mcp\ToolResult;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\Tool;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
 use OCA\Projektwerk\Service\BoardReadModel;
 
 class ListBoards implements Tool {

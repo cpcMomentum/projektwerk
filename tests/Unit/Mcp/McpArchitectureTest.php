@@ -9,7 +9,8 @@ declare(strict_types=1);
 
 namespace OCA\Projektwerk\Tests\Unit\Mcp;
 
-use OCA\Projektwerk\Mcp\Tool;
+use OCA\Projektwerk\Mcp\Core\Tool;
+use OCA\Projektwerk\Mcp\ProjektWerkTools;
 use OCA\Projektwerk\Mcp\Tools\WriteTool;
 use OCA\Projektwerk\Tests\ReadPathRegistry;
 use PHPUnit\Framework\TestCase;
@@ -104,6 +105,35 @@ class McpArchitectureTest extends TestCase {
 			$this->assertArrayHasKey('confirm_public', $tool->inputSchema()['properties'], $tool->name());
 		}
 		$this->assertNotEmpty($writers);
+	}
+
+	public function testEveryToolIsOfferedThroughTheProvider(): void {
+		$offered = [];
+		foreach ((new \ReflectionClass(ProjektWerkTools::class))->getConstructor()->getParameters() as $parameter) {
+			$offered[] = (string)$parameter->getType();
+		}
+		$present = array_map(static fn (Tool $tool): string => $tool::class, $this->tools());
+		sort($offered);
+		sort($present);
+
+		$this->assertSame($present, $offered, 'Jedes Werkzeug in Mcp/Tools muss in ProjektWerkTools stehen und umgekehrt.');
+	}
+
+	/**
+	 * Verborgen, gelöscht und nie angelegt dürfen nicht unterscheidbar sein: überall dieselbe Meldung.
+	 */
+	public function testNotFoundAlwaysCarriesTheProjektWerkMessage(): void {
+		$offenders = [];
+		foreach ($this->mcpFiles() as $relative => $path) {
+			if (str_starts_with($relative, 'Mcp/Core/')) {
+				continue;
+			}
+			if (preg_match('/ToolResult::notFound\((?!ProjektWerkMcp::NOT_FOUND\))/', (string)file_get_contents($path)) === 1) {
+				$offenders[] = $relative;
+			}
+		}
+
+		$this->assertSame([], $offenders);
 	}
 
 	/**

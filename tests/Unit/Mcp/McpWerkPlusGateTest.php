@@ -11,12 +11,16 @@ namespace OCA\Projektwerk\Tests\Unit\Mcp;
 
 use OCA\Projektwerk\Controller\AiAccessController;
 use OCA\Projektwerk\Controller\McpController;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
-use OCA\Projektwerk\Mcp\BearerAuthenticator;
-use OCA\Projektwerk\Mcp\JsonRpcDispatcher;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\BearerAuthenticator;
+use OCA\Projektwerk\Mcp\Core\JsonRpcDispatcher;
+use OCA\Projektwerk\Mcp\Core\McpEndpoint;
+use OCA\Projektwerk\Mcp\Core\McpResponse;
+use OCA\Projektwerk\Mcp\Core\McpSettings;
+use OCA\Projektwerk\Mcp\Core\RequestBody;
 use OCA\Projektwerk\Mcp\McpConfig;
-use OCA\Projektwerk\Mcp\McpResponse;
-use OCA\Projektwerk\Mcp\RequestBody;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
+use OCA\Projektwerk\Service\AccountType;
 use OCA\Projektwerk\Service\EntitlementService;
 use OCP\AppFramework\Http;
 use OCP\IL10N;
@@ -37,15 +41,18 @@ class McpWerkPlusGateTest extends TestCase {
 	}
 
 	private function controller(bool $mcp, JsonRpcDispatcher $dispatcher): McpController {
-		$config = $this->createStub(McpConfig::class);
-		$config->method('isEnabled')->willReturn(true);
-		$config->method('originAllowed')->willReturn(true);
+		$settings = $this->createStub(McpSettings::class);
+		$settings->method('isEnabled')->willReturn(true);
+		$settings->method('originAllowed')->willReturn(true);
+		$app = new ProjektWerkMcp($this->createStub(McpConfig::class), $this->entitlement($mcp), $this->createStub(AccountType::class));
 		$authenticator = $this->createStub(BearerAuthenticator::class);
 		$authenticator->method('authenticate')->willReturn(new AuthenticatedCaller('anna', 'claude'));
 		$body = $this->createStub(RequestBody::class);
 		$body->method('read')->willReturn('{"jsonrpc":"2.0","id":1,"method":"tools/list"}');
 
-		return new McpController($this->createStub(IRequest::class), $config, $this->entitlement($mcp), $authenticator, $dispatcher, $body, $this->createStub(LoggerInterface::class));
+		$endpoint = new McpEndpoint($settings, $app, $authenticator, $dispatcher, $body, $this->createStub(LoggerInterface::class));
+
+		return new McpController($this->createStub(IRequest::class), $endpoint);
 	}
 
 	public function testWithoutPwMcpEveryRequestIsRefusedWithAReason(): void {
