@@ -402,3 +402,5 @@ export async function apiDelete<T = void, B = unknown>(path: string, body?: B): 
 export function isApiError(value: unknown): value is ApiError {
 	return typeof value === 'object' && value !== null && 'notJson' in value
 }
+
+export const probe = 1; export const probe2 = 2
