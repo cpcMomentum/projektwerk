@@ -11,7 +11,6 @@
 			ausdruecklich als „@deprecated — Use `NcRadioGroup` instead".
 		-->
 		<NcRadioGroup
-			ref="gruppe"
 			:modelValue="modelValue"
 			:label="t('projektwerk', 'Sichtbarkeit')"
 			:hideLabel="true"
@@ -45,7 +44,6 @@
 		<p v-if="!hideHints" class="pw-vishint">
 			{{ selectedHint }}
 		</p>
-
 	</div>
 </template>
 

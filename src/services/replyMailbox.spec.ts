@@ -24,7 +24,9 @@ describe('Antwort-Postfach', () => {
 
 	it.each(aufrufe)('%s schickt erst nach der Passwortbestätigung', async (_name, aufruf, senden) => {
 		let bestaetigen = (): void => {}
-		vi.mocked(confirmPassword).mockReturnValue(new Promise<void>((resolve) => { bestaetigen = resolve }))
+		vi.mocked(confirmPassword).mockReturnValue(new Promise<void>((resolve) => {
+			bestaetigen = resolve
+		}))
 
 		const laeuft = aufruf()
 		await Promise.resolve()

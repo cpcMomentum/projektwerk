@@ -2,8 +2,8 @@
  * SPDX-FileCopyrightText: 2026 cpcMomentum
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
- * Zentraler Wrapper um @nextcloud/axios. Sitzung und CSRF erledigt
- * @nextcloud/axios selbst (OC.requestToken).
+ * Zentraler Wrapper um `@nextcloud/axios`. Sitzung und CSRF erledigt
+ * `@nextcloud/axios` selbst (OC.requestToken).
  *
  * Der eigentliche Zweck dieser Datei ist der Nicht-JSON-Wächter. Steht
  * ProjektWerk nicht auf der Freigabeliste der Guests-App, beantwortet
