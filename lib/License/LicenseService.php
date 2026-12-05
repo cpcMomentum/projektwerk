@@ -54,6 +54,8 @@ class LicenseService {
 	private ?array $current = null;
 	private ?string $instanceUuid = null;
 	private bool $migrated = false;
+	/** Höchstens einmal am Tag je Prozess; schützt vor Wiedereintritt aus dem Notifier, die Grenze über Prozesse führt WerkPlusEndNotices. */
+	private int $nextEndCheck = 0;
 
 	public function __construct(
 		private readonly IAppConfig $appConfig,
@@ -65,6 +67,7 @@ class LicenseService {
 		private readonly IAppManager $appManager,
 		private readonly LoggerInterface $logger,
 		private readonly TrialNotices $trialNotices,
+		private readonly WerkPlusEndNotices $endNotices,
 	) {
 	}
 
@@ -379,6 +382,16 @@ class LicenseService {
 	 * @return array{token: ?EntitlementToken, state: string}
 	 */
 	private function current(): array {
+		if ($this->now() >= $this->nextEndCheck) {
+			$this->nextEndCheck = $this->now() + 86400;
+			// Alte Ablage zuerst übernehmen, sonst sieht die Ende-Prüfung keinen Schlüssel.
+			$this->store();
+			try {
+				$this->endNotices->checkIfDue($this->getInstanceUuid());
+			} catch (\Throwable $e) {
+				$this->logger->info('ProjektWerk: Ende von WerkPlus nicht geprüft', ['reason' => get_class($e) . ': ' . $e->getMessage()]);
+			}
+		}
 		$jwt = $this->store()->token();
 		// Nur das geprüfte Token wird gehalten; den Zustand bestimmt bei jeder Abfrage die Uhr.
 		if ($this->current === null || $this->current['jwt'] !== $jwt) {
@@ -451,7 +464,7 @@ class LicenseService {
 	}
 
 	// Wie der Server: Leerraum und Bindestriche weg, Koerper und Pruefsumme gross, Praefix klein.
-	private static function normalizeKey(#[\SensitiveParameter] string $key): string {
+	public static function normalizeKey(#[\SensitiveParameter] string $key): string {
 		$key = (string)preg_replace('/[\s-]+/u', '', $key);
 		if (strncasecmp($key, 'wp_', 3) === 0) {
 			return 'wp_' . strtoupper(substr($key, 3));

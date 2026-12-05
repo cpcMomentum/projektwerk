@@ -12,6 +12,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   60 Sekunden still nach, ohne Ladeanzeige und ohne laufendes Ziehen zu stören. Ist auf der Instanz die
   Nextcloud-App „Client Push" (notify_push) eingerichtet, erscheinen Änderungen anderer sofort. Den Hinweis
   bekommt nur, wer den geänderten Vorgang sehen darf. Ohne die App bleibt es beim Nachladen im Takt.
+- **Ende von WerkPlus wird gemeldet** (#564): Endet ein bezahltes WerkPlus, ohne dass verlängert wird, bekommen
+  die Administratoren einmal eine Benachrichtigung. Sie nennt die Funktionen, die jetzt aus sind, und verlinkt
+  die Verlängerung. Die gespeicherten Daten bleiben erhalten. Geprüft wird höchstens einmal am Tag; ein
+  Testzeitraum löst die Meldung nicht aus.
 
 ## [0.7.0] - 2026-12-05
 
