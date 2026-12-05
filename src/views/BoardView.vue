@@ -556,6 +556,7 @@ export default defineComponent({
 			unsubscribeOutbox: null as (() => void) | null,
 			unsubscribeExternal: null as (() => void) | null,
 			boardReloadTimer: null as number | null,
+			liveTimer: null as number | null,
 			refreshTimers: {} as Record<number, number>,
 		}
 	},
@@ -684,11 +685,19 @@ export default defineComponent({
 	mounted() {
 		this.unsubscribeOutbox = this.outbox.subscribe((event) => this.onSaved(event))
 		this.unsubscribeExternal = this.outbox.onExternalChange(() => this.onExternalOutboxChange())
+		window.addEventListener('focus', this.onWake)
+		document.addEventListener('visibilitychange', this.onWake)
+		this.liveTimer = window.setInterval(this.onWake, 60_000)
 	},
 
 	beforeUnmount() {
 		this.unsubscribeOutbox?.()
 		this.unsubscribeExternal?.()
+		window.removeEventListener('focus', this.onWake)
+		document.removeEventListener('visibilitychange', this.onWake)
+		if (this.liveTimer !== null) {
+			window.clearInterval(this.liveTimer)
+		}
 		if (this.boardReloadTimer !== null) {
 			window.clearTimeout(this.boardReloadTimer)
 		}
@@ -1249,12 +1258,24 @@ export default defineComponent({
 					this.scheduleRefresh(realId)
 				}
 			}
+			this.scheduleBoardRefresh()
+		},
+
+		/** Fokus, sichtbar gewordener Tab oder Takt: nur bei sichtbarem Tab nachladen. */
+		onWake(): void {
+			if (document.visibilityState === 'visible') {
+				this.scheduleBoardRefresh()
+			}
+		},
+
+		/** Mehrere Anlässe kurz hintereinander ergeben ein einziges stilles Nachladen. */
+		scheduleBoardRefresh(): void {
 			if (this.boardReloadTimer !== null) {
 				window.clearTimeout(this.boardReloadTimer)
 			}
 			this.boardReloadTimer = window.setTimeout(() => {
 				this.boardReloadTimer = null
-				this.store.open(this.boardId)
+				this.store.refresh(this.boardId)
 			}, 500)
 		},
 
