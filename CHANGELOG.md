@@ -17,6 +17,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Changed
 
+- **Firmenmodell**: Die alte Spalte `org_external` an Projekten und Boards entfällt; der Kunde steht seit 0.4.16
+  im Feld Kunde. Vorher füllt das Update leere Kunden und eigene Firmen aus den Boards eines Projekts nach,
+  sofern sie dort eindeutig sind. Widersprüchliche Boards bleiben leer und erscheinen als Warnung im Update.
 - **KI-Werkzeuge (MCP)**: Texte nennen KI-Werkzeuge allgemein statt nur Claude (Verwaltung, Setup-Check).
   Die Anleitung `docs/mcp-setup.md` beschreibt Schlüssel als Standardweg und OAuth nur noch für claude.ai.
   Werkzeuge mit Nur-Lese-Schlüssel erfahren in den Server-Hinweisen, dass sie nur lesen können (#390).

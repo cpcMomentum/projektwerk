@@ -31,10 +31,6 @@ export interface Board {
 	 * öffentlichen Tickets erscheinen beide Seiten gemeinsam und ohne
 	 * Trennung. Trüge nur die Kundenseite eine Firma, wäre die interne stumm
 	 * „der Normalfall".
-	 *
-	 * Das Gegenstück `orgExternal` liefert der Server seit #309 Phase 5 nicht
-	 * mehr — die Gegenseite ist `customer`, die Firma einer einzelnen Person
-	 * `member.company`.
 	 */
 	orgInternal: string | null
 	/** Kunde des Projekts (#309). Anzeige/Filter; `null` = keiner hinterlegt. */

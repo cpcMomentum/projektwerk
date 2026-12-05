@@ -119,9 +119,6 @@ export class Api {
 		return this.schreiben('post', '/api/v1/boards', {
 			title: titel,
 			orgInternal: orgIntern,
-			// Die Gegenseite ist seit #309 der Kunde am Projekt; `orgExternal`
-			// nahm der Endpunkt schon seit Phase 1 nicht mehr an und lief hier
-			// ins Leere.
 			customer: kunde,
 		})
 	}
