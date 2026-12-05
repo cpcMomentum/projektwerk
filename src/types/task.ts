@@ -13,12 +13,7 @@
 
 import type { Step, Ticket } from '@/types/ticket'
 
-/**
- * Die Herkunftszeile eines Vorgangs — beide Firmennamen, nicht nur einer.
- *
- * Die Gegenseite ist seit #309 Phase 5 der Kunde des Projekts; `orgExternal`
- * liefert der Server nicht mehr.
- */
+/** Die Herkunftszeile eines Vorgangs: beide Firmennamen, nicht nur einer. */
 export interface TaskBoard {
 	title: string
 	orgInternal: string | null

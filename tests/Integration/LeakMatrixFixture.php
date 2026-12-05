@@ -106,7 +106,7 @@ final class LeakMatrixFixture {
 	];
 
 	public const ORG_INTERNAL = 'cpcMomentum';
-	public const ORG_EXTERNAL = 'Mueller Elektrotechnik';
+	public const CUSTOMER = 'Mueller Elektrotechnik';
 
 	/**
 	 * Mitglied => [Rolle, Verwaltungsrecht, Name fuer dieses Board].
@@ -213,7 +213,7 @@ final class LeakMatrixFixture {
 		$project->setOwnerUserId(self::ANNA);
 		$project->setArchived(0);
 		$project->setOrgInternal(self::ORG_INTERNAL);
-		$project->setOrgExternal(self::ORG_EXTERNAL);
+		$project->setCustomer(self::CUSTOMER);
 		$project->setTicketCounter(0);
 		$project->setCreatedAt($now);
 		$project->setUpdatedAt($now);
@@ -228,7 +228,7 @@ final class LeakMatrixFixture {
 		// nicht an einer Vorgabe haengen, die jemand spaeter aendert.
 		$board->setArchived(0);
 		$board->setOrgInternal(self::ORG_INTERNAL);
-		$board->setOrgExternal(self::ORG_EXTERNAL);
+		$board->setCustomer(self::CUSTOMER);
 		$board->setCreatedAt($now);
 		$board->setUpdatedAt($now);
 		$board = $boards->insert($board);
@@ -389,7 +389,7 @@ final class LeakMatrixFixture {
 		$project->setOwnerUserId(self::ERNA);
 		$project->setArchived(0);
 		$project->setOrgInternal('Erna Elektronik');
-		$project->setOrgExternal(self::ORG_INTERNAL);
+		$project->setCustomer(self::ORG_INTERNAL);
 		$project->setTicketCounter(0);
 		$project->setCreatedAt($now);
 		$project->setUpdatedAt($now);
@@ -401,7 +401,7 @@ final class LeakMatrixFixture {
 		$board->setOwnerUserId(self::ERNA);
 		$board->setArchived(0);
 		$board->setOrgInternal('Erna Elektronik');
-		$board->setOrgExternal(self::ORG_INTERNAL);
+		$board->setCustomer(self::ORG_INTERNAL);
 		$board->setCreatedAt($now);
 		$board->setUpdatedAt($now);
 		$this->otherBoardId = (int)$boards->insert($board)->getId();

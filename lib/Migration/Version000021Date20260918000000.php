@@ -32,9 +32,8 @@ use OCP\Migration\SimpleMigrationStep;
  * Der Backfill speist sich deshalb ausschließlich aus dem Projekt; die Frage
  * „welches `org_external` gewinnt bei mehreren Boards" stellt sich nicht.
  *
- * **Rein additiv, kein Drop.** Die alten `org`-Spalten bleiben; sie werden erst
- * in Phase 5 (#309) entfernt, nachdem die Anzeige-Parität in Produktion belegt
- * ist — ein `dropColumn` baut auf SQLite die von der Leak-Matrix überwachte
+ * **Rein additiv, kein Drop.** `org_external` entfällt erst mit Migration 34, nach
+ * belegter Anzeige-Parität in Produktion — ein `dropColumn` baut auf SQLite die von der Leak-Matrix überwachte
  * `pwerk_boards` neu und darf nie im selben Lauf wie der Backfill stehen.
  *
  * **Kein neuer Lesepfad, keine Serialisierung** — das ist Phase 2. Die Spalten

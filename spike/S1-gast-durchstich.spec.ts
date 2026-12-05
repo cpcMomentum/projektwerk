@@ -93,7 +93,7 @@ test('S1 — was ein echtes Gastkonto kann und was nicht', async ({ browser }) =
 	const board = await api('post', '/api/v1/boards', {
 		title: `Spike S1 ${Date.now().toString(36)}`,
 		orgInternal: 'Dienstleister',
-		orgExternal: 'Kunde',
+		customer: 'Kunde',
 	})
 	const boardId = Number(board.id)
 

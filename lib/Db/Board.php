@@ -40,8 +40,6 @@ use OCP\DB\Types;
  * @method void setCreatedBy(?string $createdBy)
  * @method ?string getOrgInternal()
  * @method void setOrgInternal(?string $orgInternal)
- * @method ?string getOrgExternal()
- * @method void setOrgExternal(?string $orgExternal)
  * @method ?string getCustomer()
  * @method void setCustomer(?string $customer)
  * @method ?int getFolderPublicId()
@@ -79,7 +77,6 @@ class Board extends Entity implements JsonSerializable {
 	/** #281: Wer dieses Board angelegt hat — trägt das board-scopes Ersteller-Recht. */
 	protected ?string $createdBy = null;
 	protected ?string $orgInternal = null;
-	protected ?string $orgExternal = null;
 	/** Kunde-Anzeige-Kopie am Board (#309 Phase 1), seit Phase 2 in jsonSerialize. */
 	protected ?string $customer = null;
 	protected ?int $folderPublicId = null;
@@ -102,7 +99,6 @@ class Board extends Entity implements JsonSerializable {
 		$this->addType('ownerUserId', Types::STRING);
 		$this->addType('createdBy', Types::STRING);
 		$this->addType('orgInternal', Types::STRING);
-		$this->addType('orgExternal', Types::STRING);
 		$this->addType('customer', Types::STRING);
 		$this->addType('folderPublicId', Types::INTEGER);
 		$this->addType('folderPublicPath', Types::STRING);

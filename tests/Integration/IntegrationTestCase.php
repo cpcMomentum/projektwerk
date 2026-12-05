@@ -106,7 +106,7 @@ abstract class IntegrationTestCase extends TestCase {
 		$project->setTitle((string)$board->getTitle());
 		$project->setOwnerUserId((string)$board->getOwnerUserId());
 		$project->setOrgInternal($board->getOrgInternal());
-		$project->setOrgExternal($board->getOrgExternal());
+		$project->setCustomer($board->getCustomer());
 		// Ordner und Chat gehören seit #246 dem Projekt — die Ablage
 		// (ProjectFolderService::folderIdFor) liest sie dort. Vom Board kopieren,
 		// wie Migration 13 es auf echten Daten tut, damit Anhang-Tests ihren

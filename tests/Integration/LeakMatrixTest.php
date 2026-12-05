@@ -1475,7 +1475,7 @@ class LeakMatrixTest extends IntegrationTestCase {
 			$board = $boards->findForViewer($this->contextFor($userId));
 
 			$this->assertSame(LeakMatrixFixture::ORG_INTERNAL, $board->getOrgInternal(), $userId);
-			$this->assertSame(LeakMatrixFixture::ORG_EXTERNAL, $board->getOrgExternal(), $userId);
+			$this->assertSame(LeakMatrixFixture::CUSTOMER, $board->getCustomer(), $userId);
 		}
 	}
 
