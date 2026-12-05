@@ -49,7 +49,6 @@ OC.L10N.register(
     "angelegt" : "angelegt",
     "zuständig" : "zuständig",
     "Sichtbarkeit" : "Sichtbarkeit",
-    "Ändern" : "Ändern",
     "_%n Kommentar_::_%n Kommentare_" : ["%n Kommentar","%n Kommentare"],
     "Sichtbarkeit ändern" : "Sichtbarkeit ändern",
     "Sichtbarkeit konnte nicht geändert werden" : "Sichtbarkeit konnte nicht geändert werden",
@@ -860,6 +859,7 @@ OC.L10N.register(
     "ProjektWerk: MCP-Endpunkt für KI-Werkzeuge" : "ProjektWerk: MCP-Endpunkt für KI-Werkzeuge",
     "Die kanonische Endpunkt-URL fehlt (mcp_resource_url). Der Endpunkt bleibt geschlossen. Schalte den KI-Zugriff in ProjektWerk unter Verwaltung › KI-Zugriff aus und wieder ein, dann wird sie gesetzt." : "Die kanonische Endpunkt-URL fehlt (mcp_resource_url). Der Endpunkt bleibt geschlossen. Schalten Sie den KI-Zugriff in ProjektWerk unter Verwaltung › KI-Zugriff aus und wieder ein, dann wird sie gesetzt.",
     "Die Verlängerung von oidc-Tokens läuft nach %s Sekunden ab (refresh_expire_time). Wer ein über OAuth verbundenes KI-Werkzeug länger nicht nutzt, muss sich danach neu anmelden. Empfohlen sind mindestens 30 Tage." : "Die Verlängerung von oidc-Tokens läuft nach %s Sekunden ab (refresh_expire_time). Wer ein über OAuth verbundenes KI-Werkzeug länger nicht nutzt, muss sich danach neu anmelden. Empfohlen sind mindestens 30 Tage.",
-    "Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist ProjektWerk jede Anfrage von KI-Werkzeugen ab, die Einstellungen bleiben gespeichert." : "Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist ProjektWerk jede Anfrage von KI-Werkzeugen ab, die Einstellungen bleiben gespeichert."
+    "Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist ProjektWerk jede Anfrage von KI-Werkzeugen ab, die Einstellungen bleiben gespeichert." : "Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist ProjektWerk jede Anfrage von KI-Werkzeugen ab, die Einstellungen bleiben gespeichert.",
+    "Kommentar löschen" : "Kommentar löschen"
 },
 "nplurals=2; plural=(n != 1);");

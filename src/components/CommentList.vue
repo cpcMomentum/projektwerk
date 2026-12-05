@@ -39,6 +39,30 @@
 					<span v-else-if="comment.createdVia === 'mail'" class="pw-comment__edited">
 						{{ t('projektwerk', 'per E-Mail') }}
 					</span>
+					<!-- Nur am eigenen Beitrag: Der Server lehnt fremde ohnehin mit 403 ab. -->
+					<span v-if="isMine(comment) && editing !== comment.id && removing !== comment.id" class="pw-comment__aktionen">
+						<NcButton
+							variant="tertiary"
+							class="pw-comment__aendern"
+							:ariaLabel="t('projektwerk', 'Kommentar ändern')"
+							:title="t('projektwerk', 'Kommentar ändern')"
+							:disabled="busy"
+							@click="startEdit(comment)">
+							<template #icon>
+								<PencilOutlineIcon :size="20" />
+							</template>
+						</NcButton>
+						<NcButton
+							variant="tertiary"
+							:ariaLabel="t('projektwerk', 'Kommentar löschen')"
+							:title="t('projektwerk', 'Kommentar löschen')"
+							:disabled="busy"
+							@click="startRemove(comment)">
+							<template #icon>
+								<DeleteOutlineIcon :size="20" />
+							</template>
+						</NcButton>
+					</span>
 				</header>
 
 				<!--
@@ -85,7 +109,7 @@
 						:disabled="busy"
 						@submit="saveEdit(comment)" />
 					<div class="pw-comment__actions">
-						<NcButton :disabled="busy" @click="cancel">
+						<NcButton :disabled="busy" @click="cancelEdit(comment)">
 							{{ t('projektwerk', 'Abbrechen') }}
 						</NcButton>
 						<NcButton
@@ -97,24 +121,10 @@
 					</div>
 				</div>
 
-				<!--
-					Aendern und Loeschen stehen nur am eigenen Beitrag. Der
-					Server lehnt fremde ohnehin mit 403 ab — hier geht es darum,
-					gar nicht erst anzubieten, was er danach verweigert.
-				-->
-				<div v-if="isMine(comment) && editing !== comment.id && removing !== comment.id" class="pw-comment__actions">
-					<NcButton variant="tertiary" :disabled="busy" @click="startEdit(comment)">
-						{{ t('projektwerk', 'Ändern') }}
-					</NcButton>
-					<NcButton variant="tertiary" :disabled="busy" @click="removing = comment.id">
-						{{ t('projektwerk', 'Löschen') }}
-					</NcButton>
-				</div>
-
 				<div v-if="removing === comment.id" class="pw-comment__confirm">
 					<p>{{ t('projektwerk', 'Dieser Kommentar wird endgültig entfernt. Es gibt keinen Papierkorb.') }}</p>
 					<div class="pw-comment__actions">
-						<NcButton :disabled="busy" @click="removing = null">
+						<NcButton class="pw-comment__abbrechen" :disabled="busy" @click="cancelRemove(comment)">
 							{{ t('projektwerk', 'Abbrechen') }}
 						</NcButton>
 						<NcButton variant="error" :disabled="busy" @click="remove(comment)">
@@ -185,7 +195,7 @@
 			class="pw-comment-new"
 			:class="{ 'pw-comment-new--aktiv': fokusImFeld || newBody !== '' }"
 			@focusin="fokusImFeld = true"
-			@focusout="fokusImFeld = false">
+			@focusout="fokusVerlassen">
 			<!--
 				**@-Erwähnungen** (#202, Teil 2). Die Auswahl kommt aus
 				`assignable` — der sichtbarkeitsgefilterten Menge, dieselbe wie
@@ -233,6 +243,8 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDateTime from '@nextcloud/vue/components/NcDateTime'
 import NcRichContenteditable from '@nextcloud/vue/components/NcRichContenteditable'
 import NcRichText from '@nextcloud/vue/components/NcRichText'
+import DeleteOutlineIcon from 'vue-material-design-icons/DeleteOutline.vue'
+import PencilOutlineIcon from 'vue-material-design-icons/PencilOutline.vue'
 import { loadCommentDraft, saveCommentDraft } from '@/services/commentDraft'
 import { deleteComment, updateComment } from '@/services/comments'
 import { fetchAssignable } from '@/services/steps'
@@ -260,7 +272,7 @@ import { useOutboxStore } from '@/stores/outboxStore'
 export default defineComponent({
 	name: 'CommentList',
 
-	components: { NcAvatar, NcButton, NcDateTime, NcRichContenteditable, NcRichText },
+	components: { DeleteOutlineIcon, NcAvatar, NcButton, NcDateTime, NcRichContenteditable, NcRichText, PencilOutlineIcon },
 
 	props: {
 		boardId: { type: Number, required: true },
@@ -317,6 +329,11 @@ export default defineComponent({
 			 * Knopf tabbt.
 			 */
 			fokusImFeld: false,
+			/** Maustaste oder Finger gerade unten, gepflegt über Listener am Dokument. */
+			zeigerUnten: false,
+			/** Fokus ging bei gedrückter Taste verloren; eingeklappt wird beim Loslassen. */
+			einklappenNachLoslassen: false,
+			einklappTimer: null as ReturnType<typeof setTimeout> | null,
 			/** Kennung des Kommentars, der gerade geändert wird. */
 			editing: null as number | null,
 			/** Kennung des Kommentars, für den die Rückfrage steht. */
@@ -407,8 +424,54 @@ export default defineComponent({
 		},
 	},
 
+	mounted() {
+		document.addEventListener('pointerdown', this.zeigerRunter, true)
+		document.addEventListener('pointerup', this.zeigerHoch, true)
+		document.addEventListener('pointercancel', this.zeigerHoch, true)
+		document.addEventListener('contextmenu', this.zeigerHoch, true)
+		window.addEventListener('blur', this.zeigerHoch)
+	},
+
+	beforeUnmount() {
+		document.removeEventListener('pointerdown', this.zeigerRunter, true)
+		document.removeEventListener('pointerup', this.zeigerHoch, true)
+		document.removeEventListener('pointercancel', this.zeigerHoch, true)
+		document.removeEventListener('contextmenu', this.zeigerHoch, true)
+		window.removeEventListener('blur', this.zeigerHoch)
+		if (this.einklappTimer !== null) {
+			clearTimeout(this.einklappTimer)
+		}
+	},
+
 	methods: {
 		t,
+
+		zeigerRunter(): void {
+			this.zeigerUnten = true
+		},
+
+		zeigerHoch(): void {
+			this.zeigerUnten = false
+			if (!this.einklappenNachLoslassen) {
+				return
+			}
+			this.einklappenNachLoslassen = false
+			// Erst nach dem Klick, der in derselben Aufgabe wie das Loslassen feuert.
+			this.einklappTimer = setTimeout(() => {
+				this.einklappTimer = null
+				const feld = this.$el?.querySelector?.('.pw-comment-new')
+				this.fokusImFeld = feld instanceof HTMLElement && feld.contains(document.activeElement)
+			}, 0)
+		},
+
+		/** Einklappen erst nach dem Loslassen, sonst verrutscht der Klick auf das Symbol darüber. */
+		fokusVerlassen(): void {
+			if (this.zeigerUnten) {
+				this.einklappenNachLoslassen = true
+				return
+			}
+			this.fokusImFeld = false
+		},
 
 		/**
 		 * @param userId Kennung der Person.
@@ -533,11 +596,50 @@ export default defineComponent({
 			this.editing = comment.id
 			this.draft = comment.body
 			this.removing = null
+			this.focusIn(`[data-comment-id="${comment.id}"] .pw-comment__edit [contenteditable]`)
 		},
 
 		cancel() {
 			this.editing = null
 			this.draft = ''
+		},
+
+		/**
+		 * Fokus setzen, nachdem Vue das Ziel gerendert hat; sonst fiele er auf den `body`.
+		 *
+		 * @param selector CSS-Auswahl innerhalb der Liste.
+		 */
+		focusIn(selector: string): void {
+			this.$nextTick(() => {
+				const el = this.$el?.querySelector?.(selector)
+				if (el instanceof HTMLElement) {
+					el.focus()
+				}
+			})
+		},
+
+		/**
+		 * @param comment Der Kommentar.
+		 */
+		cancelEdit(comment: Comment): void {
+			this.cancel()
+			this.focusIn(`[data-comment-id="${comment.id}"] .pw-comment__aendern`)
+		},
+
+		/**
+		 * @param comment Der Kommentar.
+		 */
+		startRemove(comment: Comment): void {
+			this.removing = comment.id
+			this.focusIn(`[data-comment-id="${comment.id}"] .pw-comment__abbrechen`)
+		},
+
+		/**
+		 * @param comment Der Kommentar.
+		 */
+		cancelRemove(comment: Comment): void {
+			this.removing = null
+			this.focusIn(`[data-comment-id="${comment.id}"] .pw-comment__aendern`)
 		},
 
 		/**
@@ -591,7 +693,7 @@ export default defineComponent({
 					this.cancel()
 					// Zurück auf „Ändern" desselben Kommentars — dort stand der
 					// Fokus, bevor das Eingabefeld ihn übernahm.
-					this.fokusZiel = `[data-comment-id="${comment.id}"] .pw-comment__actions button`
+					this.fokusZiel = `[data-comment-id="${comment.id}"] .pw-comment__aendern`
 				},
 				t('projektwerk', 'Ändern fehlgeschlagen'),
 			)

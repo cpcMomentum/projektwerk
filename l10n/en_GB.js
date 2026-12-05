@@ -49,7 +49,6 @@ OC.L10N.register(
     "angelegt" : "created",
     "zuständig" : "responsible",
     "Sichtbarkeit" : "Visibility",
-    "Ändern" : "Change",
     "_%n Kommentar_::_%n Kommentare_" : ["%n comment","%n comments"],
     "Sichtbarkeit ändern" : "Change visibility",
     "Sichtbarkeit konnte nicht geändert werden" : "Could not change visibility",
@@ -860,6 +859,7 @@ OC.L10N.register(
     "ProjektWerk: MCP-Endpunkt für KI-Werkzeuge" : "ProjektWerk: MCP endpoint for AI tools",
     "Die kanonische Endpunkt-URL fehlt (mcp_resource_url). Der Endpunkt bleibt geschlossen. Schalte den KI-Zugriff in ProjektWerk unter Verwaltung › KI-Zugriff aus und wieder ein, dann wird sie gesetzt." : "The canonical endpoint URL is missing (mcp_resource_url). The endpoint stays closed. Switch AI access off and on again in ProjektWerk under Management › AI access to set it.",
     "Die Verlängerung von oidc-Tokens läuft nach %s Sekunden ab (refresh_expire_time). Wer ein über OAuth verbundenes KI-Werkzeug länger nicht nutzt, muss sich danach neu anmelden. Empfohlen sind mindestens 30 Tage." : "oidc refresh tokens expire after %s seconds (refresh_expire_time). Anyone who does not use an AI tool connected via OAuth for longer has to sign in again. At least 30 days is recommended.",
-    "Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist ProjektWerk jede Anfrage von KI-Werkzeugen ab, die Einstellungen bleiben gespeichert." : "AI access via MCP is part of WerkPlus. Without a WerkPlus license, ProjektWerk refuses every request from AI tools; the settings are kept."
+    "Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist ProjektWerk jede Anfrage von KI-Werkzeugen ab, die Einstellungen bleiben gespeichert." : "AI access via MCP is part of WerkPlus. Without a WerkPlus license, ProjektWerk refuses every request from AI tools; the settings are kept.",
+    "Kommentar löschen" : "Delete comment"
 },
 "nplurals=2; plural=(n != 1);");
