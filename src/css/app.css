@@ -2622,6 +2622,26 @@ body .app-projektwerk .v-select.select {
 	margin-top: 6px;
 }
 
+/* Die Symbolknöpfe dürfen die Kopfzeile nicht auf Knopfhöhe ziehen. */
+.app-projektwerk .pw-comment__aktionen {
+	display: inline-flex;
+	align-self: center;
+	margin-block: calc((1lh - var(--default-clickable-area, 34px)) / 2);
+	margin-inline-start: auto;
+}
+
+@media (hover: hover) {
+	.app-projektwerk .pw-comment__aktionen {
+		opacity: 0;
+		transition: opacity var(--animation-quick, 100ms);
+	}
+
+	.app-projektwerk .pw-comment:hover .pw-comment__aktionen,
+	.app-projektwerk .pw-comment:focus-within .pw-comment__aktionen {
+		opacity: 1;
+	}
+}
+
 .app-projektwerk .pw-comment__actions {
 	display: flex;
 	flex-wrap: wrap;
