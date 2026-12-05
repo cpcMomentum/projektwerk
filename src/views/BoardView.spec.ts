@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import BoardView from '@/views/BoardView.vue'
 import { useBoardStore } from '@/stores/boardStore'
+import { useOutboxStore } from '@/stores/outboxStore'
 
 vi.mock(import('@nextcloud/l10n'), async (importOriginal) => ({
 	...(await importOriginal()),
@@ -31,6 +32,13 @@ vi.mock('@/services/tickets', () => ({
 	moveTicket: () => Promise.resolve(),
 	markTicketRead: () => Promise.resolve(),
 }))
+const pushHandlers = vi.hoisted(() => new Set<(boardId: number) => void>())
+vi.mock('@/services/livePush', () => ({
+	onBoardChanged: (h: (boardId: number) => void) => {
+		pushHandlers.add(h)
+		return () => pushHandlers.delete(h)
+	},
+}))
 vi.mock('@/services/toast', () => ({ showError: () => {}, showFailure: () => {}, showUndo: () => {} }))
 vi.mock('@/components/TicketDetail.vue', () => ({ default: { name: 'TicketDetail', template: '<div />' } }))
 vi.mock('@/components/CreateTicketDialog.vue', () => ({ default: { name: 'CreateTicketDialog', template: '<div />' } }))
@@ -38,10 +46,17 @@ vi.mock('@/components/board/BoardDragLayer.vue', () => ({ default: { name: 'Boar
 
 const route = reactive({ name: 'board', params: { boardId: '5' }, query: {} as Record<string, string> })
 
+const mounted: Array<{ unmount: () => void }> = []
+
+afterEach(() => {
+	mounted.splice(0).forEach((w) => w.unmount())
+})
+
 async function mountView() {
 	const wrapper = shallowMount(BoardView, {
 		global: { mocks: { $route: route, $router: { push: vi.fn() } } },
 	})
+	mounted.push(wrapper)
 	await flushPromises()
 	return wrapper
 }
@@ -145,6 +160,7 @@ describe('Board löschen', () => {
 				},
 			},
 		})
+		mounted.push(wrapper)
 		await flushPromises()
 		const store = useBoardStore()
 		store.board = { id: 5, projectId: 1, title: 'Versehen' } as never
@@ -216,6 +232,7 @@ describe('Board | Übersicht (#388)', () => {
 		const wrapper = shallowMount(BoardView, {
 			global: { mocks: { $route: route, $router: { push } } },
 		})
+		mounted.push(wrapper)
 		await flushPromises()
 		return { wrapper, push }
 	}
@@ -273,5 +290,105 @@ describe('Board | Übersicht (#388)', () => {
 		;(wrapper.vm as unknown as { switchBoard: (id: number) => void }).switchBoard(6)
 
 		expect(push).toHaveBeenCalledWith({ name: 'board-overview', params: { boardId: '6' } })
+	})
+})
+
+describe('Live-Aktualisierung', () => {
+	let sichtbar: DocumentVisibilityState = 'visible'
+
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		route.name = 'board'
+		route.params.boardId = '5'
+		sichtbar = 'visible'
+		Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => sichtbar })
+		vi.useFakeTimers()
+	})
+
+	afterEach(() => {
+		vi.useRealTimers()
+	})
+
+	it('lädt beim Zurückkommen ins Fenster genau einmal still nach', async () => {
+		await mountView()
+		const refresh = vi.spyOn(useBoardStore(), 'refresh').mockResolvedValue()
+
+		window.dispatchEvent(new Event('focus'))
+		document.dispatchEvent(new Event('visibilitychange'))
+		vi.advanceTimersByTime(500)
+
+		expect(refresh).toHaveBeenCalledTimes(1)
+		expect(refresh).toHaveBeenCalledWith(5)
+	})
+
+	it('lädt alle 60 Sekunden nach, aber nur bei sichtbarem Tab', async () => {
+		await mountView()
+		const refresh = vi.spyOn(useBoardStore(), 'refresh').mockResolvedValue()
+
+		vi.advanceTimersByTime(60_500)
+		expect(refresh).toHaveBeenCalledTimes(1)
+
+		sichtbar = 'hidden'
+		document.dispatchEvent(new Event('visibilitychange'))
+		vi.advanceTimersByTime(120_500)
+		expect(refresh).toHaveBeenCalledTimes(1)
+	})
+
+	it('lädt nach, wenn der Tab wieder sichtbar wird', async () => {
+		await mountView()
+		const refresh = vi.spyOn(useBoardStore(), 'refresh').mockResolvedValue()
+		sichtbar = 'hidden'
+		document.dispatchEvent(new Event('visibilitychange'))
+		vi.advanceTimersByTime(500)
+		expect(refresh).not.toHaveBeenCalled()
+
+		sichtbar = 'visible'
+		document.dispatchEvent(new Event('visibilitychange'))
+		vi.advanceTimersByTime(500)
+		expect(refresh).toHaveBeenCalledWith(5)
+	})
+
+	it('zieht Änderungen aus einem anderen Tab still nach, ohne Ladeanzeige', async () => {
+		let fremderTab: () => void = () => {}
+		vi.spyOn(useOutboxStore(), 'onExternalChange').mockImplementation((listener) => {
+			fremderTab = listener
+			return () => {}
+		})
+		await mountView()
+		const store = useBoardStore()
+		const refresh = vi.spyOn(store, 'refresh').mockResolvedValue()
+		const open = vi.spyOn(store, 'open')
+
+		fremderTab()
+		vi.advanceTimersByTime(500)
+
+		expect(refresh).toHaveBeenCalledWith(5)
+		expect(open).not.toHaveBeenCalled()
+	})
+
+	it('lädt nach einem Push-Hinweis für dieses Board nach, nicht für andere', async () => {
+		await mountView()
+		const refresh = vi.spyOn(useBoardStore(), 'refresh').mockResolvedValue()
+
+		pushHandlers.forEach((h) => h(6))
+		vi.advanceTimersByTime(500)
+		expect(refresh).not.toHaveBeenCalled()
+
+		pushHandlers.forEach((h) => h(5))
+		vi.advanceTimersByTime(500)
+		expect(refresh).toHaveBeenCalledWith(5)
+	})
+
+	it('hört nach dem Verlassen der Ansicht auf', async () => {
+		await mountView()
+		const refresh = vi.spyOn(useBoardStore(), 'refresh').mockResolvedValue()
+		mounted.splice(0).forEach((w) => w.unmount())
+
+		window.dispatchEvent(new Event('focus'))
+		pushHandlers.forEach((h) => h(5))
+		vi.advanceTimersByTime(61_000)
+
+		expect(refresh).not.toHaveBeenCalled()
+		expect(pushHandlers.size).toBe(0)
 	})
 })

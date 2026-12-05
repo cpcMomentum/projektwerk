@@ -30,6 +30,7 @@ class TicketLogService {
 		private TicketMapper $tickets,
 		private TicketScope $scope,
 		private IReferenceManager $references,
+		private LivePushService $livePush,
 	) {
 	}
 
@@ -44,7 +45,15 @@ class TicketLogService {
 		?string $oldValue = null,
 		?string $newValue = null,
 	): TicketLog {
-		return $this->recordFor($viewer->userId, (int)$ticket->getId(), (string)$ticket->getVisibility(), $action, $subject, $oldValue, $newValue, $viewer->via);
+		$entry = $this->recordFor($viewer->userId, (int)$ticket->getId(), (string)$ticket->getVisibility(), $action, $subject, $oldValue, $newValue, $viewer->via);
+		$this->livePush->ticketChanged($viewer, $ticket);
+
+		return $entry;
+	}
+
+	/** Für Änderungen ohne Protokolleintrag, die offene Boards trotzdem sehen sollen, etwa das Umsortieren in der Spalte. */
+	public function touched(ViewerContext $viewer, Ticket $ticket): void {
+		$this->livePush->ticketChanged($viewer, $ticket);
 	}
 
 	/**

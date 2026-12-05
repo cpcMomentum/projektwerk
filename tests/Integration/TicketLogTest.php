@@ -13,12 +13,19 @@ use OCA\Projektwerk\Access\TicketScope;
 use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\Db\Ticket;
 use OCA\Projektwerk\Db\TicketLog;
+use OCA\Projektwerk\Db\TicketLogMapper;
+use OCA\Projektwerk\Db\TicketMapper;
 use OCA\Projektwerk\Command\TicketRestore;
 use OCA\Projektwerk\Service\ColumnService;
+use OCA\Projektwerk\Service\LivePushService;
 use OCA\Projektwerk\Service\MemberService;
 use OCA\Projektwerk\Service\StepService;
+use OCA\Projektwerk\Service\TicketLogService;
 use OCA\Projektwerk\Service\TicketReadModel;
 use OCA\Projektwerk\Service\TicketService;
+use OCP\Collaboration\Reference\IReferenceManager;
+use OCP\IL10N;
+use OCP\L10N\IFactory;
 use OCP\Server;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -81,6 +88,38 @@ class TicketLogTest extends IntegrationTestCase {
 		$this->tickets->move($anna, $this->id($ticket), (int)$ticket->getVersion(), $this->fixture->columnIds[LeakMatrixFixture::COLUMN_A], null, null);
 
 		$this->assertSame([TicketLog::CREATED], $this->actions($anna, $ticket));
+	}
+
+	public function testEinUmsortierenInDerSpalteMeldetDasBoardTrotzdem(): void {
+		$anna = $this->fixture->contextFor(LeakMatrixFixture::ANNA);
+		$push = new class extends LivePushService {
+			/** @var list<int> */
+			public array $gemeldet = [];
+
+			public function __construct() {
+			}
+
+			public function ticketChanged(ViewerContext $viewer, Ticket $ticket): void {
+				$this->gemeldet[] = (int)$ticket->getId();
+			}
+		};
+		$log = new TicketLogService(Server::get(TicketLogMapper::class), Server::get(TicketMapper::class), Server::get(TicketScope::class), Server::get(IReferenceManager::class), $push);
+		$args = [];
+		foreach ((new \ReflectionClass(TicketService::class))->getConstructor()->getParameters() as $parameter) {
+			$type = (string)$parameter->getType();
+			$args[] = match ($type) {
+				TicketLogService::class => $log,
+				IL10N::class => Server::get(IFactory::class)->get('projektwerk'),
+				default => Server::get($type),
+			};
+		}
+		$tickets = new TicketService(...$args);
+		$ticket = $this->create($anna, TicketScope::VISIBILITY_PUBLIC);
+		$push->gemeldet = [];
+
+		$tickets->move($anna, $this->id($ticket), (int)$ticket->getVersion(), $this->fixture->columnIds[LeakMatrixFixture::COLUMN_A], null, null);
+
+		$this->assertSame([$this->id($ticket)], $push->gemeldet);
 	}
 
 	public function testTheOriginIsRecorded(): void {

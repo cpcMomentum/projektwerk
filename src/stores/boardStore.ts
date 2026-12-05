@@ -37,6 +37,8 @@ import { showError, showFailure } from '@/services/toast'
  */
 export const CLOSED_TAIL = 10
 
+const REFRESH_TIMEOUT = 30_000
+
 interface State {
 	boards: Board[]
 	board: Board | null
@@ -76,6 +78,16 @@ interface State {
 	/** Spalten, in denen „ältere anzeigen" gerade aufgeklappt ist (#59). */
 	expandedColumns: number[]
 	loading: boolean
+	/** Eine Karte wird gerade gezogen; stilles Nachladen wartet. */
+	dragging: boolean
+	/** Laufende Verschiebungen. */
+	moving: number
+	/** Zählt jede lokale Änderung an den Vorgängen, damit eine überholte Nachladeantwort verworfen wird. */
+	epoch: number
+	/** Start des laufenden stillen Nachladens; eine Anfrage, die nie antwortet, sperrt nur begrenzt. */
+	refreshStarted: number
+	/** Ein Nachladen wurde abgewiesen oder verworfen und wird nachgeholt. */
+	refreshQueued: boolean
 	/**
 	 * Ob die Boardliste seit dem Seitenaufruf **mindestens einmal** geladen
 	 * wurde (#234). Nicht `boards.length > 0`: Ein interner Nutzer ohne Projekt
@@ -114,6 +126,11 @@ export const useBoardStore = defineStore('board', {
 		stepTitles: {},
 		expandedColumns: [],
 		loading: false,
+		dragging: false,
+		moving: 0,
+		epoch: 0,
+		refreshStarted: 0,
+		refreshQueued: false,
 		loaded: false,
 		loadPromise: null,
 		error: null,
@@ -413,6 +430,7 @@ export const useBoardStore = defineStore('board', {
 		 */
 		async open(boardId: number): Promise<void> {
 			this.loading = true
+			this.refreshQueued = false
 			this.error = null
 			// **Nur beim Wechsel des Boards**, nicht bei jedem Neuladen. `open()`
 			// ist auch der allgemeine Nachladepfad: nach einem abgehakten
@@ -427,20 +445,7 @@ export const useBoardStore = defineStore('board', {
 				this.showArchived = false
 			}
 			try {
-				const detail: BoardDetail = await fetchBoard(boardId)
-				this.board = detail.board
-				this.members = detail.members
-				this.columns = detail.columns
-				this.viewer = detail.viewer
-				this.memberBoardsAllowed = detail.memberBoardsAllowed ?? false
-				this.projectTitle = detail.projectTitle ?? ''
-				this.projectDescription = detail.projectDescription ?? null
-				this.projectArchived = detail.projectArchived ?? false
-				// Ein Board ohne Projekt (Altbestand) hat keine Geschwister, steht aber selbst in der Liste.
-				this.siblings = detail.siblings?.length ? detail.siblings : [{ id: detail.board.id, title: detail.board.title, archived: detail.board.archived }]
-				this.projectFolder = detail.projectFolder ?? null
-				this.deletable = detail.deletable ?? false
-
+				this.applyBoard(await fetchBoard(boardId))
 				this.applyTickets(await fetchTickets(boardId, undefined, this.showArchived))
 			} catch (e) {
 				// Reiter eines anderen Projekts dürfen nicht unter einer fremden Adresse stehen bleiben.
@@ -452,6 +457,87 @@ export const useBoardStore = defineStore('board', {
 			} finally {
 				this.loading = false
 			}
+		},
+
+		/**
+		 * Board und Vorgänge still nachladen: ohne Ladeanzeige, ohne Fehlermeldung, nie über eine lokale Änderung.
+		 *
+		 * @param boardId Kennung des offenen Boards.
+		 */
+		async refresh(boardId: number): Promise<void> {
+			if (this.board?.id !== boardId || this.loading) {
+				return
+			}
+			if (!this.canRefresh(boardId) || Date.now() - this.refreshStarted < REFRESH_TIMEOUT) {
+				this.refreshQueued = true
+				return
+			}
+			const epoch = this.epoch
+			const archived = this.showArchived
+			const started = Date.now()
+			this.refreshStarted = started
+			this.refreshQueued = false
+			try {
+				const [detail, list] = await Promise.all([fetchBoard(boardId), fetchTickets(boardId, undefined, archived)])
+				if (this.board?.id !== boardId || this.loading) {
+					return
+				}
+				if (!this.canRefresh(boardId) || this.epoch !== epoch || this.showArchived !== archived) {
+					this.refreshQueued = true
+					return
+				}
+				this.applyBoard(detail)
+				this.applyTickets(list)
+			} catch {
+				// Der nächste Anlauf kommt von selbst.
+			} finally {
+				if (this.refreshStarted === started) {
+					this.refreshStarted = 0
+				}
+				this.retryRefresh()
+			}
+		},
+
+		/** Ein abgewiesenes Nachladen nachholen, sobald nichts mehr dagegen spricht. */
+		retryRefresh(): void {
+			if (this.refreshQueued && this.board !== null && this.refreshStarted === 0 && this.canRefresh(this.board.id)) {
+				this.refresh(this.board.id)
+			}
+		},
+
+		/**
+		 * @param boardId Kennung des Boards, das nachgeladen werden soll.
+		 */
+		canRefresh(boardId: number): boolean {
+			return this.board?.id === boardId && !this.loading && !this.dragging && this.moving === 0
+		},
+
+		/**
+		 * @param on Ob gerade eine Karte gezogen wird.
+		 */
+		setDragging(on: boolean): void {
+			this.dragging = on
+			if (!on) {
+				this.retryRefresh()
+			}
+		},
+
+		/**
+		 * @param detail Antwort von `board#show`.
+		 */
+		applyBoard(detail: BoardDetail): void {
+			this.board = detail.board
+			this.members = detail.members
+			this.columns = detail.columns
+			this.viewer = detail.viewer
+			this.memberBoardsAllowed = detail.memberBoardsAllowed ?? false
+			this.projectTitle = detail.projectTitle ?? ''
+			this.projectDescription = detail.projectDescription ?? null
+			this.projectArchived = detail.projectArchived ?? false
+			// Ein Board ohne Projekt (Altbestand) hat keine Geschwister, steht aber selbst in der Liste.
+			this.siblings = detail.siblings?.length ? detail.siblings : [{ id: detail.board.id, title: detail.board.title, archived: detail.board.archived }]
+			this.projectFolder = detail.projectFolder ?? null
+			this.deletable = detail.deletable ?? false
 		},
 
 		/**
@@ -473,16 +559,21 @@ export const useBoardStore = defineStore('board', {
 				return
 			}
 
-			await moveTicketRequest(this.board.id, ticketId, ticket.version, {
-				targetColumnId,
-				beforeId,
-				afterId,
-			})
+			this.moving++
+			this.epoch++
+			try {
+				await moveTicketRequest(this.board.id, ticketId, ticket.version, {
+					targetColumnId,
+					beforeId,
+					afterId,
+				})
 
-			// Nach dem Verschieben neu laden statt lokal umzusortieren: Die
-			// Reihenfolge entsteht serverseitig aus der ungefilterten Liste, und
-			// eine lokale Vorwegnahme könnte davon abweichen.
-			this.applyTickets(await fetchTickets(this.board.id, undefined, this.showArchived))
+				// Neu laden statt lokal umsortieren: Der Server ordnet über die ungefilterte Liste.
+				this.applyTickets(await fetchTickets(this.board.id, undefined, this.showArchived))
+			} finally {
+				this.moving--
+			}
+			this.retryRefresh()
 		},
 
 		/**
@@ -502,6 +593,7 @@ export const useBoardStore = defineStore('board', {
 			}
 
 			if (this.changed[ticketId] === true) {
+				this.epoch++
 				// Neues Objekt für die Reaktivität, wie bei den Maps.
 				const next = { ...this.changed }
 				delete next[ticketId]
@@ -552,6 +644,7 @@ export const useBoardStore = defineStore('board', {
 		 * @param ticket Der neue Stand.
 		 */
 		replaceTicket(ticket: Ticket): void {
+			this.epoch++
 			const previous = this.tickets.get(ticket.id)
 			// Ohne Schalter verlässt ein archivierter Vorgang das Board; in der Liste bleibt er für ein offenes Detail.
 			if (!this.showArchived && ticket.archivedAt) {
@@ -587,6 +680,7 @@ export const useBoardStore = defineStore('board', {
 		 * @param ticket Der neue Vorgang.
 		 */
 		addTicket(ticket: Ticket): void {
+			this.epoch++
 			if (this.tickets.has(ticket.id)) {
 				this.replaceTicket(ticket)
 				return
@@ -633,6 +727,7 @@ export const useBoardStore = defineStore('board', {
 		 * @param list Tickets und Zähler vom Server.
 		 */
 		applyTickets(list: TicketList): void {
+			this.epoch++
 			this.tickets = new Map(list.tickets.map((ticket) => [ticket.id, ticket]))
 			this.counts = list.counts
 			// Gerechnet, nie gespeichert — kommt mit derselben Antwort wie die
