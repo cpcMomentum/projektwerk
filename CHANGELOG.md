@@ -6,13 +6,15 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-05
+
 ### Added
 
 - **KI-Werkzeuge (MCP)**: Eigene Schlüssel für KI-Werkzeuge neben OAuth (#390). In der Datenbank liegt nur
   der Hash. Schlüssel laufen ab (Standard 90 Tage, einstellbar von 1 bis 365), jede Person hat höchstens 5,
   wahlweise nur lesend. Der Admin schaltet den MCP ohne `occ` ein, trägt OAuth-Clients ein, stellt die Frist
   ein und sperrt einzelne Zugänge. Beim Löschen eines Kontos verschwinden dessen Schlüssel. Jede Person
-  erzeugt und widerruft ihre Schlüssel unter Meine Einstellungen › KI-Werkzeuge, mit Anleitungen für Claude
+  erzeugt und widerruft ihre Schlüssel unter Einstellungen › KI-Werkzeuge, mit Anleitungen für Claude
   Code, Cursor und VS Code; der Admin verwaltet alles unter Verwaltung › KI-Zugriff.
 
 ### Changed
@@ -23,17 +25,27 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **KI-Werkzeuge (MCP)**: Texte nennen KI-Werkzeuge allgemein statt nur Claude (Verwaltung, Setup-Check).
   Die Anleitung `docs/mcp-setup.md` beschreibt Schlüssel als Standardweg und OAuth nur noch für claude.ai.
   Werkzeuge mit Nur-Lese-Schlüssel erfahren in den Server-Hinweisen, dass sie nur lesen können (#390).
-
 - **KI-Werkzeuge (MCP)**: Der MCP-Kern kommt jetzt aus dem gemeinsamen Kit in nc-app-tooling
   (`lib/Mcp/Core/`, per `nc-mcp-sync`, in der CI per `mcp:check` geprüft). Werkzeuge, Antworten und
   Fehlermeldungen sind unverändert (#547). Einzige Abweichung: Ein Gastkonto, das gesperrt ist
   oder die App nicht freigegeben hat, bekommt wie jedes solche Konto 401 statt 403.
+- **Kommentare**: Ändern und Löschen sind jetzt Stift und Papierkorb oben rechts am eigenen Kommentar statt
+  Textknöpfe unter jedem Kommentar. Mit Maus erscheinen sie beim Überfahren, auf Touch-Geräten immer (#545).
+- **Mitglieder**: Einrichtungsassistent und Board-Einstellungen nutzen dieselbe Personensuche (#151).
+  Nach Zurück und Weiter im Assistenten ist die Suche leer und die Rolle steht wieder auf Kundenseite.
 - **App Store**: Die Kontaktadresse beim Autor ist jetzt support@werkwolke.de (#548).
 
 ### Fixed
 
 - **KI-Werkzeuge (MCP)**: Der Setup-Check warnt nicht mehr vor einer kurzen oidc-Verlängerung, wenn
   nur Schlüssel und kein OAuth genutzt werden (Kit v1.27.1, nc-app-tooling#62).
+- **Kommentare**: Direkt nach dem Absenden eines Kommentars ging der erste Klick daneben, weil die
+  Eingabezeile beim Drücken zuklappte und der Inhalt unter der Maus verrutschte (#545).
+
+### Security
+
+- **Abhängigkeiten**: fast-xml-parser 5.12.1 (ReDoS im XML-Validator) und DOMPurify 3.5.1
+  (Umgehung bei `SAFE_FOR_TEMPLATES`, von ProjektWerk nicht genutzt).
 
 ## [0.6.2] - 2026-11-24
 
