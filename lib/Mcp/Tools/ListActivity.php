@@ -10,9 +10,12 @@ declare(strict_types=1);
 namespace OCA\Projektwerk\Mcp\Tools;
 
 use OCA\Projektwerk\Access\NotAMemberException;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
-use OCA\Projektwerk\Mcp\Tool;
-use OCA\Projektwerk\Mcp\ToolResult;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\Cursor;
+use OCA\Projektwerk\Mcp\Core\DateArgument;
+use OCA\Projektwerk\Mcp\Core\Tool;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
 use OCA\Projektwerk\Service\ActivityService;
 use OCA\Projektwerk\Service\BoardReadModel;
 use OCP\IDateTimeZone;
@@ -84,7 +87,7 @@ class ListActivity implements Tool {
 			$projects[(int)$board['id']] = (int)$board['projectId'];
 		}
 		if ($projectId !== null && !in_array($projectId, $projects, true)) {
-			return ToolResult::notFound();
+			return ToolResult::notFound(ProjektWerkMcp::NOT_FOUND);
 		}
 		if ($projectId !== null && $boardId !== null && ($projects[$boardId] ?? null) !== $projectId) {
 			return ToolResult::error('board_id does not belong to project_id. Pass only one of them.');
@@ -100,7 +103,7 @@ class ListActivity implements Tool {
 				$arguments['kind'] ?? ActivityService::KIND_ALL, $arguments['side'] ?? null, $actor,
 			);
 		} catch (NotAMemberException) {
-			return ToolResult::notFound();
+			return ToolResult::notFound(ProjektWerkMcp::NOT_FOUND);
 		}
 
 		$remaining = array_slice($entries, $offset);

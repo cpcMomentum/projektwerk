@@ -191,14 +191,20 @@ return [
 		['name' => 'ownCompany#save', 'url' => '/api/v1/admin/own-company', 'verb' => 'PUT'],
 		['name' => 'aiAccess#show', 'url' => '/api/v1/admin/ai-access', 'verb' => 'GET'],
 		['name' => 'aiAccess#save', 'url' => '/api/v1/admin/ai-access', 'verb' => 'PUT'],
+		['name' => 'aiAccess#block', 'url' => '/api/v1/admin/ai-access/accesses/{id}/block', 'verb' => 'POST'],
+		['name' => 'aiAccess#unblock', 'url' => '/api/v1/admin/ai-access/accesses/{id}/unblock', 'verb' => 'POST'],
+		// Eigene App-Schluessel fuer den MCP-Zugang (nur die eigenen Daten der Person).
+		['name' => 'mcpKey#index', 'url' => '/api/v1/mcp/keys', 'verb' => 'GET'],
+		['name' => 'mcpKey#create', 'url' => '/api/v1/mcp/keys', 'verb' => 'POST'],
+		['name' => 'mcpKey#destroy', 'url' => '/api/v1/mcp/keys/{id}', 'verb' => 'DELETE'],
 		['name' => 'license#show', 'url' => '/api/v1/admin/license', 'verb' => 'GET'],
 		['name' => 'license#activate', 'url' => '/api/v1/admin/license', 'verb' => 'PUT'],
 		['name' => 'license#trial', 'url' => '/api/v1/admin/license/trial', 'verb' => 'POST'],
 		['name' => 'license#refresh', 'url' => '/api/v1/admin/license/refresh', 'verb' => 'POST'],
 		['name' => 'license#destroy', 'url' => '/api/v1/admin/license', 'verb' => 'DELETE'],
 
-		// MCP-Endpunkt fuer Claude (#343), Bearer-Token statt Sitzung. Keine OCS-Route:
-		// Claude sendet kein `OCS-APIRequest` und bekaeme 412.
+		// MCP-Endpunkt fuer KI-Werkzeuge, Bearer-Token statt Sitzung. Keine OCS-Route:
+		// MCP-Clients senden kein `OCS-APIRequest` und bekaemen 412.
 		['name' => 'mcp#handle', 'url' => '/mcp', 'verb' => 'POST'],
 		['name' => 'mcp#methodNotAllowed', 'url' => '/mcp', 'verb' => 'GET'],
 		['name' => 'mcp#methodNotAllowed', 'url' => '/mcp', 'verb' => 'DELETE', 'postfix' => 'delete'],

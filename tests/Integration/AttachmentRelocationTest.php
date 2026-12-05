@@ -72,7 +72,7 @@ class AttachmentRelocationTest extends IntegrationTestCase {
 		$board->setTitle('Umzug-Test');
 		$board->setOwnerUserId(self::UID);
 		$board->setOrgInternal('cpc');
-		$board->setOrgExternal('Kunde');
+		$board->setCustomer('Kunde');
 		$board->setFolderPublicId($this->publicFolder->getId());
 		$board->setFolderInternalId($this->internalFolder->getId());
 		$board->setCreatedAt(new \DateTime());

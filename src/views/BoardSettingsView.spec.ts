@@ -8,6 +8,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import BoardSettingsView from '@/views/BoardSettingsView.vue'
+import { addMember } from '@/services/settings'
 
 const state = vi.hoisted(() => ({
 	boards: [] as Array<{ id: number, projectId: number, title: string, archived: boolean }>,
@@ -255,5 +256,50 @@ describe('Einstellungen mit Gruppen Projekt und Board', () => {
 		await ansicht.saveProject()
 
 		expect(ansicht.board.title).toBe('Neuer Boardname')
+	})
+})
+
+describe('Mitglied hinzufügen über die Personensuche', () => {
+	const clear = vi.fn()
+	const pickerStub = { name: 'MemberPicker', emits: ['add'], methods: { clear }, template: '<div />' }
+
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		vi.clearAllMocks()
+		route.params.boardId = '5'
+		route.query = {}
+		state.viewer = { userId: 'anna', role: 'internal', isManager: true, isBoardCreator: false }
+		state.boards = [{ id: 5, projectId: 1, title: 'Board 5', archived: false }]
+	})
+
+	/** Die Ansicht mit einer Suche, die nur Treffer und Rolle meldet. */
+	async function mountWithPicker() {
+		const wrapper = shallowMount(BoardSettingsView, {
+			global: { mocks: { $route: route, $router: router }, stubs: { RouterLink: { template: '<a><slot /></a>' }, MemberPicker: pickerStub } },
+		})
+		await flushPromises()
+		return wrapper
+	}
+
+	it('legt eine Kundin mit dem Kunden des Projekts als Firma an und leert danach die Suche', async () => {
+		vi.mocked(addMember).mockResolvedValue({} as never)
+		const wrapper = await mountWithPicker()
+
+		wrapper.findComponent({ name: 'MemberPicker' }).vm.$emit('add', { userId: 'carla', displayName: 'Carla', role: 'external' })
+		await flushPromises()
+
+		expect(addMember).toHaveBeenCalledWith(5, { userId: 'carla', role: 'external', company: 'Kunde AG' })
+		expect(clear).toHaveBeenCalledTimes(1)
+	})
+
+	it('lässt die Auswahl stehen, wenn das Hinzufügen scheitert', async () => {
+		vi.mocked(addMember).mockRejectedValue(new Error('Netz'))
+		const wrapper = await mountWithPicker()
+
+		wrapper.findComponent({ name: 'MemberPicker' }).vm.$emit('add', { userId: 'carla', displayName: 'Carla', role: 'external' })
+		await flushPromises()
+
+		expect(addMember).toHaveBeenCalledTimes(1)
+		expect(clear).not.toHaveBeenCalled()
 	})
 })

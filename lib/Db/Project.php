@@ -36,8 +36,6 @@ use OCP\DB\Types;
  * @method void setOwnerUserId(string $ownerUserId)
  * @method ?string getOrgInternal()
  * @method void setOrgInternal(?string $orgInternal)
- * @method ?string getOrgExternal()
- * @method void setOrgExternal(?string $orgExternal)
  * @method ?string getCustomer()
  * @method void setCustomer(?string $customer)
  * @method ?int getFolderPublicId()
@@ -71,7 +69,6 @@ class Project extends Entity {
 	protected ?string $description = null;
 	protected ?string $ownerUserId = null;
 	protected ?string $orgInternal = null;
-	protected ?string $orgExternal = null;
 	/** Kunde des Projekts (#309 Phase 1). Noch nicht in jsonSerialize — Phase 2. */
 	protected ?string $customer = null;
 	protected ?int $folderPublicId = null;
@@ -94,7 +91,6 @@ class Project extends Entity {
 		$this->addType('description', Types::TEXT);
 		$this->addType('ownerUserId', Types::STRING);
 		$this->addType('orgInternal', Types::STRING);
-		$this->addType('orgExternal', Types::STRING);
 		$this->addType('customer', Types::STRING);
 		$this->addType('folderPublicId', Types::INTEGER);
 		$this->addType('folderPublicPath', Types::STRING);

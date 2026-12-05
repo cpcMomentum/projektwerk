@@ -22,10 +22,10 @@ use OCA\Projektwerk\Controller\SettingsController;
 use OCA\Projektwerk\Controller\TaskController;
 use OCA\Projektwerk\Controller\TicketController;
 use OCA\Projektwerk\Db\AttachmentMapper;
-use OCA\Projektwerk\Db\FileLinkMapper;
 use OCA\Projektwerk\Db\BoardMapper;
 use OCA\Projektwerk\Db\ColumnMapper;
 use OCA\Projektwerk\Db\CommentMapper;
+use OCA\Projektwerk\Db\FileLinkMapper;
 use OCA\Projektwerk\Db\IdemKey;
 use OCA\Projektwerk\Db\IdemKeyMapper;
 use OCA\Projektwerk\Db\MailOutbox;
@@ -43,13 +43,14 @@ use OCA\Projektwerk\Db\TicketLogMapper;
 use OCA\Projektwerk\Db\TicketMapper;
 use OCA\Projektwerk\Db\TicketReadMapper;
 use OCA\Projektwerk\Db\TicketUserMapper;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
-use OCA\Projektwerk\Mcp\ToolResult;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
 use OCA\Projektwerk\Mcp\Tools\GetTicket;
+use OCA\Projektwerk\Mcp\Tools\ListActivity;
 use OCA\Projektwerk\Mcp\Tools\ListBoards;
 use OCA\Projektwerk\Mcp\Tools\ListColumns;
 use OCA\Projektwerk\Mcp\Tools\ListMembers;
-use OCA\Projektwerk\Mcp\Tools\ListActivity;
 use OCA\Projektwerk\Mcp\Tools\ListTickets;
 use OCA\Projektwerk\Mcp\Tools\SearchTickets;
 use OCA\Projektwerk\Service\BoardPinService;
@@ -59,9 +60,9 @@ use OCA\Projektwerk\Service\ColumnService;
 use OCA\Projektwerk\Service\GithubService;
 use OCA\Projektwerk\Service\IdempotencyService;
 use OCA\Projektwerk\Service\MemberService;
-use OCA\Projektwerk\Service\ProjectLogService;
 use OCA\Projektwerk\Service\NotifyPrefService;
 use OCA\Projektwerk\Service\ProjectFolderService;
+use OCA\Projektwerk\Service\ProjectLogService;
 use OCA\Projektwerk\Service\StepService;
 use OCA\Projektwerk\Service\TicketDependencyService;
 use OCA\Projektwerk\Service\TicketReadModel;
@@ -1474,7 +1475,7 @@ class LeakMatrixTest extends IntegrationTestCase {
 			$board = $boards->findForViewer($this->contextFor($userId));
 
 			$this->assertSame(LeakMatrixFixture::ORG_INTERNAL, $board->getOrgInternal(), $userId);
-			$this->assertSame(LeakMatrixFixture::ORG_EXTERNAL, $board->getOrgExternal(), $userId);
+			$this->assertSame(LeakMatrixFixture::CUSTOMER, $board->getCustomer(), $userId);
 		}
 	}
 
@@ -2261,7 +2262,7 @@ class LeakMatrixTest extends IntegrationTestCase {
 	 * wie ein Vorgang, den es nie gab.
 	 */
 	public function testMcpToolsMatchTheirRestTwins(): void {
-		$notFound = ToolResult::encode(ToolResult::notFound()->toArray());
+		$notFound = ToolResult::encode(ToolResult::notFound(ProjektWerkMcp::NOT_FOUND)->toArray());
 		$boardId = $this->fixture->boardId;
 
 		foreach (self::VISIBLE as $userId => $expected) {

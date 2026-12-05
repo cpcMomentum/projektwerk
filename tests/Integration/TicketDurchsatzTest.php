@@ -75,7 +75,7 @@ class TicketDurchsatzTest extends IntegrationTestCase {
 		$board->setOwnerUserId(self::VIEWER);
 		$board->setArchived(0);
 		$board->setOrgInternal('cpcMomentum');
-		$board->setOrgExternal('Kunde');
+		$board->setCustomer('Kunde');
 		$board->setCreatedAt($now);
 		$board->setUpdatedAt($now);
 		$this->projectId = $this->projektFuerBoard($board);

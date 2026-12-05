@@ -17,10 +17,15 @@ describe('confirmPassword', () => {
 
 	it('wartet auf die Bestätigung', async () => {
 		let bestaetigen = (): void => {}
-		laufzeit.OC = { PasswordConfirmation: { requirePasswordConfirmation: (done: () => void) => { bestaetigen = done } } }
+		const requirePasswordConfirmation = (done: () => void): void => {
+			bestaetigen = done
+		}
+		laufzeit.OC = { PasswordConfirmation: { requirePasswordConfirmation } }
 
 		let fertig = false
-		const warten = confirmPassword().then(() => { fertig = true })
+		const warten = confirmPassword().then(() => {
+			fertig = true
+		})
 		await Promise.resolve()
 		expect(fertig).toBe(false)
 

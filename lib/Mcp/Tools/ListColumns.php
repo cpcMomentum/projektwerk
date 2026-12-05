@@ -12,9 +12,10 @@ namespace OCA\Projektwerk\Mcp\Tools;
 use OCA\Projektwerk\Access\BoardAccess;
 use OCA\Projektwerk\Access\NotAMemberException;
 use OCA\Projektwerk\Db\Column;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
-use OCA\Projektwerk\Mcp\Tool;
-use OCA\Projektwerk\Mcp\ToolResult;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\Tool;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
 use OCA\Projektwerk\Service\BoardReadModel;
 use OCP\AppFramework\Db\DoesNotExistException;
 
@@ -58,7 +59,7 @@ class ListColumns implements Tool {
 		try {
 			$columns = $this->boards->columns($this->access->contextFor($caller->userId, $arguments['board_id']));
 		} catch (NotAMemberException|DoesNotExistException) {
-			return ToolResult::notFound();
+			return ToolResult::notFound(ProjektWerkMcp::NOT_FOUND);
 		}
 
 		$columns = array_map(static fn (Column $column): array => [

@@ -14,9 +14,12 @@ use OCA\Projektwerk\Access\NotAMemberException;
 use OCA\Projektwerk\Access\WaitStateCalculator;
 use OCA\Projektwerk\Db\CommentMapper;
 use OCA\Projektwerk\Db\Ticket;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
-use OCA\Projektwerk\Mcp\Tool;
-use OCA\Projektwerk\Mcp\ToolResult;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\Cursor;
+use OCA\Projektwerk\Mcp\Core\DateArgument;
+use OCA\Projektwerk\Mcp\Core\Tool;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
 use OCA\Projektwerk\Service\BoardReadModel;
 use OCA\Projektwerk\Service\TicketReadModel;
 use OCP\IDateTimeZone;
@@ -99,7 +102,7 @@ class ListTickets implements Tool {
 			try {
 				$data = $this->tickets->index($this->access->contextFor($caller->userId, $boardId), $arguments['column_id'] ?? null);
 			} catch (NotAMemberException) {
-				return ToolResult::notFound();
+				return ToolResult::notFound(ProjektWerkMcp::NOT_FOUND);
 			}
 		} else {
 			$boards = $this->boardsById($caller->userId);

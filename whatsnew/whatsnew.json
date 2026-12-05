@@ -1,4 +1,57 @@
 {
+	"0.7.0": [
+		{
+			"title": {
+				"de": "Kommentare ändern und löschen",
+				"en": "Edit and delete comments"
+			},
+			"text": {
+				"de": "Ändern und Löschen sitzen jetzt als Symbole oben rechts am eigenen Kommentar. Mit der Maus erscheinen sie beim Darüberfahren, auf Touch-Geräten sind sie immer sichtbar.",
+				"en": "Edit and delete now sit as icons at the top right of your own comment. With a mouse they appear on hover; on touch devices they are always visible."
+			},
+			"icon": "file-document",
+			"where": {
+				"de": "Im Vorgang unter Kommentare",
+				"en": "In the ticket under Comments"
+			},
+			"adminOnly": false,
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "KI-Zugriff ohne Kommandozeile verwalten",
+				"en": "Manage AI access without the command line"
+			},
+			"text": {
+				"de": "Der KI-Zugriff lässt sich jetzt direkt in der Verwaltung einschalten. Dort stehen auch die OAuth-Clients, die Gültigkeitsdauer der Schlüssel und die Sperre für einzelne Zugänge.",
+				"en": "AI access can now be switched on directly in Management. The OAuth clients, the validity period of keys and blocking individual access are there as well."
+			},
+			"icon": "cog",
+			"where": {
+				"de": "Verwaltung › KI-Zugriff",
+				"en": "Management › AI access"
+			},
+			"adminOnly": true,
+			"plus": true
+		},
+		{
+			"title": {
+				"de": "Eigene Schlüssel für KI-Werkzeuge",
+				"en": "Personal keys for AI tools"
+			},
+			"text": {
+				"de": "KI-Werkzeuge wie Claude Code, Cursor oder VS Code verbinden sich jetzt mit einem eigenen Schlüssel. Ein Schlüssel läuft nach einer festen Frist ab, lässt sich auf Lesen beschränken und jederzeit widerrufen. Für jedes Werkzeug steht eine Anleitung bereit.",
+				"en": "AI tools such as Claude Code, Cursor or VS Code now connect with a personal key. A key expires after a set period, can be limited to reading and can be revoked at any time. Instructions are provided for each tool."
+			},
+			"icon": "star",
+			"where": {
+				"de": "Einstellungen › KI-Werkzeuge",
+				"en": "Settings › AI tools"
+			},
+			"adminOnly": false,
+			"plus": true
+		}
+	],
 	"0.6.1": [
 		{
 			"title": {

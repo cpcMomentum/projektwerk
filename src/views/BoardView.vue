@@ -209,7 +209,7 @@
 		</div>
 
 		<div v-if="store.loading" class="pw-board">
-			<div v-for="n in 3" :key="n" class="pw-col">
+			<div v-for="skel in 3" :key="skel" class="pw-col">
 				<div class="pw-col__head">
 &nbsp;
 				</div>

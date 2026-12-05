@@ -1,10 +1,8 @@
 name: node
 
-# Frontend-Gate: Typecheck + vitest + Produktions-Build muessen gruen sein.
+# Frontend-Gate: ESLint + Typecheck + vitest + Produktions-Build muessen gruen sein.
 # Laeuft auf ALLEN PRs (kein paths-Filter): als Required-Status-Check muss der
 # Workflow immer melden, sonst blockiert ein nie-startender Check den Merge.
-# (Kein lint-Script in package.json; --passWithNoTests, da noch keine
-# Frontend-Tests existieren — der Schritt bleibt vorbereitet.)
 
 on:
   push:
@@ -70,6 +68,14 @@ jobs:
       # nc-app-tooling#27 (v1.17.0), vorher als PHPUnit-Methode in jeder App.
       - name: Was-ist-neu-Schema
         run: npm run whatsnew:check
+
+      # Der MCP-Kern in lib/Mcp/Core kommt nur per nc-mcp-sync aus nc-app-tooling.
+      - name: MCP-Kern unveraendert
+        run: npm run mcp:check
+
+      # Nur Fehler machen den Lauf rot; Warnungen bleiben sichtbar, brechen aber nicht.
+      - name: ESLint
+        run: npm run lint
 
       - name: Typecheck
         run: npm run typecheck

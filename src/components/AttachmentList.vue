@@ -45,31 +45,31 @@
 			</NcButton>
 		</div>
 
-		<div v-for="link in fileLinks" :key="'link-' + link.id" class="pw-attach pw-attach--link">
-			<FolderIcon v-if="link.type === 'folder'" :size="18" class="pw-attach__icon" />
+		<div v-for="fileLink in fileLinks" :key="'link-' + fileLink.id" class="pw-attach pw-attach--link">
+			<FolderIcon v-if="fileLink.type === 'folder'" :size="18" class="pw-attach__icon" />
 			<FileIcon v-else :size="18" class="pw-attach__icon" />
-			<span v-if="link.missing || link.url === null" class="pw-attach__name pw-attach__name--weg">
-				{{ link.name }}
+			<span v-if="fileLink.missing || fileLink.url === null" class="pw-attach__name pw-attach__name--weg">
+				{{ fileLink.name }}
 			</span>
 			<a
 				v-else
 				class="pw-attach__name"
-				:href="link.url"
-				:title="link.path ?? link.name"
+				:href="fileLink.url"
+				:title="fileLink.path ?? fileLink.name"
 				target="_blank"
 				rel="noopener noreferrer">
-				{{ link.name }}
+				{{ fileLink.name }}
 			</a>
 
 			<span class="pw-attach__meta">
-				{{ link.missing ? t('projektwerk', 'Nicht mehr vorhanden') : t('projektwerk', 'Verknüpfung, liegt in {path}', { path: parentOf(link.path) }) }}
+				{{ fileLink.missing ? t('projektwerk', 'Nicht mehr vorhanden') : t('projektwerk', 'Verknüpfung, liegt in {path}', { path: parentOf(fileLink.path) }) }}
 			</span>
 
 			<NcButton
 				variant="tertiary"
 				:disabled="busy"
-				:ariaLabel="t('projektwerk', 'Verknüpfung entfernen: {name}', { name: link.name })"
-				@click="unlink(link)">
+				:ariaLabel="t('projektwerk', 'Verknüpfung entfernen: {name}', { name: fileLink.name })"
+				@click="unlink(fileLink)">
 				<template #icon>
 					<LinkOffIcon :size="20" />
 				</template>

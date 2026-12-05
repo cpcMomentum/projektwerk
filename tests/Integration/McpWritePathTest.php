@@ -14,18 +14,19 @@ use OCA\Projektwerk\Db\CommentMapper;
 use OCA\Projektwerk\Db\StepMapper;
 use OCA\Projektwerk\Db\Ticket;
 use OCA\Projektwerk\Db\TicketMapper;
-use OCA\Projektwerk\Mcp\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\AuthenticatedCaller;
+use OCA\Projektwerk\Mcp\Core\McpRateLimiter;
+use OCA\Projektwerk\Mcp\Core\Tool;
+use OCA\Projektwerk\Mcp\Core\ToolResult;
 use OCA\Projektwerk\Mcp\McpConfig;
-use OCA\Projektwerk\Mcp\McpRateLimiter;
-use OCA\Projektwerk\Mcp\Tool;
-use OCA\Projektwerk\Mcp\ToolResult;
+use OCA\Projektwerk\Mcp\ProjektWerkMcp;
 use OCA\Projektwerk\Mcp\Tools\AddAttachment;
 use OCA\Projektwerk\Mcp\Tools\AddComment;
 use OCA\Projektwerk\Mcp\Tools\AddStep;
 use OCA\Projektwerk\Mcp\Tools\AttachFile;
-use OCA\Projektwerk\Mcp\Tools\LinkFile;
 use OCA\Projektwerk\Mcp\Tools\CloseTicket;
 use OCA\Projektwerk\Mcp\Tools\CreateTicket;
+use OCA\Projektwerk\Mcp\Tools\LinkFile;
 use OCA\Projektwerk\Mcp\Tools\MoveTicket;
 use OCA\Projektwerk\Mcp\Tools\TransferToGithub;
 use OCA\Projektwerk\Mcp\Tools\UpdateStep;
@@ -247,7 +248,7 @@ class McpWritePathTest extends IntegrationTestCase {
 	}
 
 	public function testAHiddenTicketIsNotFoundEvenWithConfirmation(): void {
-		$notFound = ToolResult::encode(ToolResult::notFound()->toArray());
+		$notFound = ToolResult::encode(ToolResult::notFound(ProjektWerkMcp::NOT_FOUND)->toArray());
 
 		foreach ([AddComment::class => ['body' => 'x'], CloseTicket::class => ['outcome' => 'done'], UpdateTicket::class => ['title' => 'x']] as $class => $extra) {
 			$result = $this->call($class, LeakMatrixFixture::BERT, [
@@ -316,7 +317,7 @@ class McpWritePathTest extends IntegrationTestCase {
 			'step_id' => $stepId,
 			'done' => true,
 		]);
-		$this->assertSame(ToolResult::encode(ToolResult::notFound()->toArray()), ToolResult::encode($wrongTicket->toArray()));
+		$this->assertSame(ToolResult::encode(ToolResult::notFound(ProjektWerkMcp::NOT_FOUND)->toArray()), ToolResult::encode($wrongTicket->toArray()));
 
 		$ticked = $this->call(UpdateStep::class, LeakMatrixFixture::ANNA, ['ticket_id' => $ticketId, 'step_id' => $stepId, 'done' => true, 'assigned_user_id' => '']);
 		$this->assertFalse($ticked->isError(), $this->text($ticked));

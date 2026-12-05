@@ -284,9 +284,7 @@ class OverviewController extends Controller {
 				'projectId' => $projectId,
 				'projectTitle' => $projectId === null ? null : ($projektnamen[$projectId] ?? null),
 				'orgInternal' => $board->getOrgInternal(),
-				// Kunde des Projekts (#309) — die Firmenzeile der Gegenseite kommt
-				// seit Phase 5 von hier, nicht mehr aus dem eingefrorenen
-				// `org_external`.
+				// Die Firmenzeile der Gegenseite ist der Kunde des Projekts.
 				'customer' => $board->getCustomer(),
 			];
 		}

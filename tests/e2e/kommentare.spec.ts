@@ -125,20 +125,15 @@ test.describe('Dienstleisterseite', () => {
 		const eigener = page.locator('.pw-comment').last()
 		await expect(eigener).toContainText(getippt)
 
-		// `exact`, weil `getByRole` den Namen als Teilstring sucht: „Ändern"
-		// traefe sonst auch „Sichtbarkeit ändern" im selben Overlay, und die
-		// Zeile pruefte den falschen Knopf.
-		await eigener.getByRole('button', { name: 'Ändern', exact: true }).click()
+		await eigener.getByRole('button', { name: 'Kommentar ändern', exact: true }).click()
 		const nachher = `${getippt}NEU`
 		await eigener.getByRole('textbox').fill(nachher)
 		await eigener.getByRole('button', { name: 'Speichern' }).click()
 
 		await expect(eigener).toContainText(nachher)
 
-		// Loeschen ist zweistufig: Der erste Klick blendet die Knopfzeile aus und
-		// die Rueckfrage ein — im Overlay selbst, nicht in einem zweiten Dialog.
-		// Danach gibt es wieder genau einen Knopf „Löschen".
-		await eigener.getByRole('button', { name: 'Löschen', exact: true }).click()
+		// Loeschen ist zweistufig: Das Symbol blendet die Rueckfrage im Overlay ein, kein zweiter Dialog.
+		await eigener.getByRole('button', { name: 'Kommentar löschen', exact: true }).click()
 		await expect(eigener).toContainText('endgültig entfernt')
 		await eigener.getByRole('button', { name: 'Löschen', exact: true }).click()
 
@@ -185,7 +180,7 @@ test.describe('Dienstleisterseite', () => {
 		await expect(eigener.locator('.pw-comment__text')).not.toContainText('pw-e2e-kunde')
 
 		// Aufraeumen, damit der Zaehler-Test wieder von genau einem Kommentar ausgeht.
-		await eigener.getByRole('button', { name: 'Löschen', exact: true }).click()
+		await eigener.getByRole('button', { name: 'Kommentar löschen', exact: true }).click()
 		await eigener.getByRole('button', { name: 'Löschen', exact: true }).click()
 		await expect(page.locator('.pw-comment')).toHaveCount(1)
 	})

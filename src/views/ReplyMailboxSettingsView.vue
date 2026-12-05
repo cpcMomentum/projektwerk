@@ -47,29 +47,7 @@
 					<WerkPlusSettings @changed="lizenzGeaendert" />
 				</div>
 
-				<div v-show="activeSection === 'ki'" class="pw-settings-card">
-					<h3 class="pw-settings-card__title">
-						{{ t('projektwerk', 'KI-Zugriff') }}
-					</h3>
-					<section class="pw-form-section">
-						<NcNoteCard v-if="!aiWerkplus" type="info" :text="t('projektwerk', 'Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist ProjektWerk jede Anfrage von Claude ab, die Einstellungen bleiben gespeichert.')" />
-						<p class="pw-settings__hint">
-							{{ t('projektwerk', 'Über den KI-Zugang (MCP) kann Claude im Namen einer Person Vorgänge anlegen und ändern. Interne und private Vorgänge sind immer erlaubt.') }}
-						</p>
-						<label class="pw-settings__check">
-							<NcCheckboxRadioSwitch
-								:modelValue="aiPublicWrite"
-								type="switch"
-								:disabled="aiBusy || (!aiWerkplus && !aiPublicWrite)"
-								@update:modelValue="kiSchalten">
-								{{ t('projektwerk', 'KI darf in kundensichtbare Vorgänge schreiben') }}
-							</NcCheckboxRadioSwitch>
-						</label>
-						<p class="pw-settings__hint">
-							{{ t('projektwerk', 'Ist der Schalter aus, lehnt ProjektWerk jede KI-Änderung an Vorgängen ab, die der Kunde sieht, und die KI kann keinen Vorgang für den Kunden sichtbar machen. Ist er an, muss die KI vor jeder solchen Änderung nachfragen. Dateien aus der Nextcloud hängt die KI nie an kundensichtbare Vorgänge an.') }}
-						</p>
-					</section>
-				</div>
+				<AiAccessSettings v-show="activeSection === 'ki'" ref="ki" />
 
 				<div v-show="activeSection === 'antworten'" class="pw-settings-card">
 					<h3 class="pw-settings-card__title">
@@ -251,9 +229,9 @@ import EmailArrowLeftOutlineIcon from 'vue-material-design-icons/EmailArrowLeftO
 import KeyOutlineIcon from 'vue-material-design-icons/KeyOutline.vue'
 import LanConnectIcon from 'vue-material-design-icons/LanConnect.vue'
 import RobotOutlineIcon from 'vue-material-design-icons/RobotOutline.vue'
+import AiAccessSettings from '@/components/AiAccessSettings.vue'
 import PwSettingsNav from '@/components/PwSettingsNav.vue'
 import WerkPlusSettings from '@/components/WerkPlusSettings.vue'
-import { fetchAiAccess, saveAiAccess } from '@/services/aiAccess'
 import { ownCompany, saveOwnCompany } from '@/services/ownCompany'
 import { fetchReplyMailbox, saveReplyMailbox, testReplyMailbox } from '@/services/replyMailbox'
 import { showFailure, showSuccess } from '@/services/toast'
@@ -273,14 +251,11 @@ import { showFailure, showSuccess } from '@/services/toast'
 export default defineComponent({
 	name: 'ReplyMailboxSettingsView',
 
-	components: { AlertIcon, CheckIcon, LanConnectIcon, NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcTextField, PwSettingsNav, WerkPlusSettings },
+	components: { AiAccessSettings, AlertIcon, CheckIcon, LanConnectIcon, NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcTextField, PwSettingsNav, WerkPlusSettings },
 
 	data() {
 		return {
 			activeSection: 'firma',
-			aiPublicWrite: false,
-			aiWerkplus: true,
-			aiBusy: false,
 			/** Das Eingabefeld der eigenen Firma, bis es gespeichert wird. */
 			firmaEntwurf: ownCompany.value,
 			busy: false,
@@ -339,7 +314,7 @@ export default defineComponent({
 	},
 
 	async mounted() {
-		await Promise.all([this.laden(), this.kiLaden()])
+		await this.laden()
 	},
 
 	methods: {
@@ -392,36 +367,10 @@ export default defineComponent({
 		/** Nach einer Lizenzänderung nur die Freischaltung nachladen, ungespeicherte Eingaben bleiben. */
 		async lizenzGeaendert(): Promise<void> {
 			try {
-				const [mail, ki] = await Promise.all([fetchReplyMailbox(), fetchAiAccess()])
+				const [mail] = await Promise.all([fetchReplyMailbox(), (this.$refs.ki as { lizenzNachladen(): Promise<void> } | undefined)?.lizenzNachladen()])
 				this.form.werkplus = mail.werkplus
-				this.aiWerkplus = ki.werkplus !== false
 			} catch {
 				// Die Hinweise bleiben dann bis zum nächsten Laden stehen.
-			}
-		},
-
-		async kiLaden(): Promise<void> {
-			try {
-				const ai = await fetchAiAccess()
-				this.aiPublicWrite = ai.publicWrite
-				this.aiWerkplus = ai.werkplus !== false
-			} catch (e) {
-				showFailure(e, t('projektwerk', 'Einstellungen konnten nicht geladen werden'))
-			}
-		},
-
-		/**
-		 * @param an Der neue Stand des Schalters.
-		 */
-		async kiSchalten(an: boolean): Promise<void> {
-			this.aiBusy = true
-			try {
-				this.aiPublicWrite = (await saveAiAccess(an)).publicWrite
-				showSuccess(t('projektwerk', 'Einstellungen gespeichert.'))
-			} catch (e) {
-				showFailure(e, t('projektwerk', 'Einstellungen konnten nicht gespeichert werden'))
-			} finally {
-				this.aiBusy = false
 			}
 		},
 

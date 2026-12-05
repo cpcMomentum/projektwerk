@@ -146,7 +146,7 @@ final class MultiBoardProjectLeakTest extends IntegrationTestCase {
 		$project->setOwnerUserId(self::ANNA);
 		$project->setArchived(0);
 		$project->setOrgInternal('cpcMomentum');
-		$project->setOrgExternal('Mueller Elektrotechnik');
+		$project->setCustomer('Mueller Elektrotechnik');
 		$project->setTicketCounter(0);
 		$project->setCreatedAt($now);
 		$project->setUpdatedAt($now);
@@ -184,7 +184,7 @@ final class MultiBoardProjectLeakTest extends IntegrationTestCase {
 		$board->setOwnerUserId(self::ANNA);
 		$board->setArchived(0);
 		$board->setOrgInternal('cpcMomentum');
-		$board->setOrgExternal('Mueller Elektrotechnik');
+		$board->setCustomer('Mueller Elektrotechnik');
 		$board->setCreatedAt($now);
 		$board->setUpdatedAt($now);
 

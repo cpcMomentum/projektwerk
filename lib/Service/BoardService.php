@@ -133,9 +133,7 @@ class BoardService {
 			$project->setTitle(trim($title));
 			$project->setDescription($description);
 			$project->setOwnerUserId($userId);
-			// Eigene Firma bleibt die Default-Quelle für interne Mitglieder (#309);
-			// der Kunde ist das filterbare Projekt-Label. `orgExternal` wird nicht
-			// mehr gesetzt (durch `customer` ersetzt, Wegfall in Phase 5).
+			// Eigene Firma ist die Vorgabe für interne Mitglieder, der Kunde das filterbare Projekt-Label.
 			$project->setOrgInternal($this->trimOrNull($orgInternal));
 			$project->setCustomer($this->trimOrNull($customer));
 			$project->setTicketCounter(0);

@@ -74,43 +74,11 @@
 
 			<!-- Schritt 3: Mitglieder -->
 			<section v-else-if="step === 2" class="pw-wizard__step">
-				<div class="pw-settings__row">
-					<NcTextField
-						v-model="memberSearch"
-						:labelOutside="true"
-						:aria-label="t('projektwerk', 'Person suchen')"
-						:placeholder="t('projektwerk', 'Person suchen')"
-						@update:modelValue="searchPeople" />
-					<select v-model="newMemberRole" :aria-label="t('projektwerk', 'Rolle')">
-						<option value="internal">
-							{{ t('projektwerk', 'Intern') }}
-						</option>
-						<option value="external">
-							{{ t('projektwerk', 'Kundenseite') }}
-						</option>
-					</select>
-					<NcButton :disabled="saving || newMember === ''" @click="addMemberToBoard">
-						{{ t('projektwerk', 'Hinzufügen') }}
-					</NcButton>
-				</div>
-
-				<div v-if="candidates.length > 0" class="pw-settings__hits">
-					<button
-						v-for="person in candidates"
-						:key="person.userId"
-						type="button"
-						class="pw-settings__hit"
-						:aria-pressed="newMember === person.userId"
-						@click="selectCandidate(person)">
-						<span class="pw-person__name">{{ person.displayName }}</span>
-						<span v-if="person.email || person.isGuest" class="pw-person__org">
-							{{ person.email || t('projektwerk', 'Gast') }}
-						</span>
-					</button>
-				</div>
-				<span v-else-if="memberSearch.trim() !== '' && !searching" class="pw-settings__hint">
-					{{ t('projektwerk', 'Keine passenden Konten gefunden.') }}
-				</span>
+				<MemberPicker
+					ref="picker"
+					:boardId="boardId"
+					:busy="saving"
+					@add="addMemberToBoard" />
 
 				<!-- Was in diesem Durchlauf schon hinzugefügt wurde. -->
 				<ul v-if="addedMembers.length > 0" class="pw-wizard__added">
@@ -205,7 +173,7 @@
 </template>
 
 <script lang="ts">
-import type { Candidate } from '@/services/settings'
+import type { PickedMember } from '@/components/MemberPicker.vue'
 import type { Column, Member, MemberRole } from '@/types/board'
 
 import { t } from '@nextcloud/l10n'
@@ -214,9 +182,10 @@ import { defineComponent } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
+import MemberPicker from '@/components/MemberPicker.vue'
 import { fetchBoard } from '@/services/boards'
 import { ownCompany } from '@/services/ownCompany'
-import { addMember, searchCandidates, updateBoard } from '@/services/settings'
+import { addMember, updateBoard } from '@/services/settings'
 import { showFailure } from '@/services/toast'
 import { useBoardStore } from '@/stores/boardStore'
 
@@ -236,7 +205,7 @@ const STEP_COUNT = 5
 export default defineComponent({
 	name: 'CreateBoardWizard',
 
-	components: { NcButton, NcDialog, NcTextField },
+	components: { MemberPicker, NcButton, NcDialog, NcTextField },
 
 	props: {
 		open: { type: Boolean, default: false },
@@ -258,18 +227,6 @@ export default defineComponent({
 			description: '',
 			orgInternal: '',
 			customer: '',
-			memberSearch: '',
-			searching: false,
-			candidates: [] as Candidate[],
-			searchTimer: null as ReturnType<typeof setTimeout> | null,
-			searchToken: 0,
-			newMember: '',
-			/**
-			     Anzeigename des ausgewählten Treffers — die addMember-Antwort
-			    liefert `resolvedName` leer, also merken wir ihn hier.
-			 */
-			newMemberName: '',
-			newMemberRole: 'external' as MemberRole,
 			addedMembers: [] as Member[],
 			columns: [] as Column[],
 			chatUrl: '',
@@ -315,11 +272,6 @@ export default defineComponent({
 		},
 	},
 
-	/** Ein schwebender Such-Timer darf die Komponente nicht überleben. */
-	beforeUnmount() {
-		this.cancelSearch()
-	},
-
 	methods: {
 		t,
 
@@ -333,30 +285,14 @@ export default defineComponent({
 			// Vorbelegt mit der eigenen Firma der Instanz (#352), änderbar.
 			this.orgInternal = ownCompany.value
 			this.customer = ''
-			this.memberSearch = ''
-			this.newMember = ''
-			this.newMemberName = ''
-			this.newMemberRole = 'external'
 			this.addedMembers = []
 			this.columns = []
 			this.chatUrl = ''
 		},
 
-		/**
-		 * Eine schwebende Personensuche stilllegen: den entprellten Timer
-		 * löschen, den Token weiterdrehen (damit eine schon abgeschickte
-		 * Antwort verworfen wird) und die Trefferliste leeren. Sonst fiele eine
-		 * Suche aus einer geschlossenen Sitzung in die nächste — oder feuerte
-		 * einen Fehler-Toast auf der Seite, in die man gerade gesprungen ist.
-		 */
+		/** Eine Suche aus einer geschlossenen Sitzung darf nicht in die nächste fallen. */
 		cancelSearch() {
-			if (this.searchTimer !== null) {
-				clearTimeout(this.searchTimer)
-				this.searchTimer = null
-			}
-			this.searchToken += 1
-			this.searching = false
-			this.candidates = []
+			(this.$refs.picker as InstanceType<typeof MemberPicker> | undefined)?.cancelSearch()
 		},
 
 		/**
@@ -490,84 +426,26 @@ export default defineComponent({
 		},
 
 		/**
-		 * Entprellte, board-gebundene Personensuche — nicht Nextclouds
-		 * Personensuche, die in Gast-Sitzungen leer bliebe. Ein Zähler je
-		 * Anfrage verwirft Antworten, die im Netz die Reihenfolge tauschen.
+		 * @param picked Treffer und Rolle aus dem Bauteil.
 		 */
-		searchPeople() {
-			if (this.searchTimer !== null) {
-				clearTimeout(this.searchTimer)
-			}
-			this.newMember = ''
-			this.newMemberName = ''
-			this.searchToken += 1
-
-			const begriff = this.memberSearch.trim()
-			if (begriff === '' || this.boardId === null) {
-				this.candidates = []
-				this.searching = false
-
+		async addMemberToBoard(picked: PickedMember) {
+			if (this.boardId === null || this.saving) {
 				return
 			}
-
-			this.searching = true
-			const token = this.searchToken
-			const boardId = this.boardId
-			this.searchTimer = setTimeout(async () => {
-				try {
-					const treffer = await searchCandidates(boardId, begriff)
-					if (token === this.searchToken) {
-						this.candidates = treffer
-					}
-				} catch (e) {
-					if (token === this.searchToken) {
-						this.candidates = []
-						showFailure(e, t('projektwerk', 'Suche fehlgeschlagen'))
-					}
-				} finally {
-					if (token === this.searchToken) {
-						this.searching = false
-					}
-				}
-			}, 300)
-		},
-
-		/**
-		 * Einen Treffer übernehmen — Kennung UND Anzeigename. Den Namen liefert
-		 * die addMember-Antwort nicht (`resolvedName` bleibt leer), also nehmen
-		 * wir ihn hier aus dem Treffer, den der Server schon aufgelöst hat.
-		 *
-		 * @param person Der ausgewählte Treffer.
-		 */
-		selectCandidate(person: Candidate) {
-			this.newMember = person.userId
-			this.newMemberName = person.displayName
-		},
-
-		async addMemberToBoard() {
-			const userId = this.newMember
-			if (userId === '' || this.boardId === null || this.saving) {
-				return
-			}
-			const name = this.newMemberName
 			this.saving = true
 			try {
 				// Firma vorbelegen (#309): intern = eigene Firma, extern = Kunde.
-				const company = this.newMemberRole === 'external'
+				const company = picked.role === 'external'
 					? this.trimOrNull(this.customer)
 					: this.trimOrNull(this.orgInternal)
-				const member = await addMember(this.boardId, { userId, role: this.newMemberRole, company })
-				// `resolvedName` kommt leer zurück; der Name aus dem Treffer,
-				// sonst die Kennung, damit die Zeile nie namenlos dasteht.
+				const member = await addMember(this.boardId, { userId: picked.userId, role: picked.role, company })
+				// `resolvedName` kommt leer zurück; der Name aus dem Treffer, sonst die Kennung.
 				this.addedMembers = [...this.addedMembers, {
 					...member,
-					userId: member.userId || userId,
-					resolvedName: member.resolvedName || name || userId,
+					userId: member.userId || picked.userId,
+					resolvedName: member.resolvedName || picked.displayName || picked.userId,
 				}]
-				this.newMember = ''
-				this.newMemberName = ''
-				this.memberSearch = ''
-				this.candidates = []
+				;(this.$refs.picker as InstanceType<typeof MemberPicker> | undefined)?.clear()
 			} catch (e) {
 				showFailure(e, t('projektwerk', 'Mitglied konnte nicht hinzugefügt werden'))
 			} finally {

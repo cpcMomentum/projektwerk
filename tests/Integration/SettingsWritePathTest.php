@@ -75,8 +75,7 @@ class SettingsWritePathTest extends IntegrationTestCase {
 		$this->assertSame(ViewerContext::ROLE_INTERNAL, $viewer->role);
 		$this->assertTrue($viewer->isManager, 'Wer anlegt, muss verwalten dürfen.');
 		$this->assertSame('cpcMomentum', $board->getOrgInternal());
-		// #309: Der fünfte Parameter ist jetzt der Kunde (customer), nicht mehr
-		// orgExternal. Er landet als Anzeige-Kopie am Board.
+		// Der fünfte Parameter ist der Kunde; er landet als Anzeige-Kopie am Board.
 		$this->assertSame('Kunde GmbH', $board->getCustomer());
 		// Der Ersteller trägt die eigene Firma als company (#309).
 		$creator = Server::get(MemberMapper::class)
