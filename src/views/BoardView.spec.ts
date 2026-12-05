@@ -32,6 +32,13 @@ vi.mock('@/services/tickets', () => ({
 	moveTicket: () => Promise.resolve(),
 	markTicketRead: () => Promise.resolve(),
 }))
+const pushHandlers = vi.hoisted(() => new Set<(boardId: number) => void>())
+vi.mock('@/services/livePush', () => ({
+	onBoardChanged: (h: (boardId: number) => void) => {
+		pushHandlers.add(h)
+		return () => pushHandlers.delete(h)
+	},
+}))
 vi.mock('@/services/toast', () => ({ showError: () => {}, showFailure: () => {}, showUndo: () => {} }))
 vi.mock('@/components/TicketDetail.vue', () => ({ default: { name: 'TicketDetail', template: '<div />' } }))
 vi.mock('@/components/CreateTicketDialog.vue', () => ({ default: { name: 'CreateTicketDialog', template: '<div />' } }))
@@ -359,14 +366,29 @@ describe('Live-Aktualisierung', () => {
 		expect(open).not.toHaveBeenCalled()
 	})
 
+	it('lädt nach einem Push-Hinweis für dieses Board nach, nicht für andere', async () => {
+		await mountView()
+		const refresh = vi.spyOn(useBoardStore(), 'refresh').mockResolvedValue()
+
+		pushHandlers.forEach((h) => h(6))
+		vi.advanceTimersByTime(500)
+		expect(refresh).not.toHaveBeenCalled()
+
+		pushHandlers.forEach((h) => h(5))
+		vi.advanceTimersByTime(500)
+		expect(refresh).toHaveBeenCalledWith(5)
+	})
+
 	it('hört nach dem Verlassen der Ansicht auf', async () => {
 		await mountView()
 		const refresh = vi.spyOn(useBoardStore(), 'refresh').mockResolvedValue()
 		mounted.splice(0).forEach((w) => w.unmount())
 
 		window.dispatchEvent(new Event('focus'))
+		pushHandlers.forEach((h) => h(5))
 		vi.advanceTimersByTime(61_000)
 
 		expect(refresh).not.toHaveBeenCalled()
+		expect(pushHandlers.size).toBe(0)
 	})
 })

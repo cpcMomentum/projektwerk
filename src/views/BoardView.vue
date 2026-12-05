@@ -497,6 +497,7 @@ import CreateTicketDialog from '@/components/CreateTicketDialog.vue'
 import PendingTicketCard from '@/components/PendingTicketCard.vue'
 import ProjectOverview from '@/components/ProjectOverview.vue'
 import TicketDetail from '@/components/TicketDetail.vue'
+import { onBoardChanged } from '@/services/livePush'
 import { deleteTicket as apiDeleteTicket, restoreTicket as apiRestoreTicket, fetchTicket, updateTicket } from '@/services/tickets'
 import { showFailure, showUndo } from '@/services/toast'
 import { isConflict, reportWriteError } from '@/services/writeError'
@@ -557,6 +558,7 @@ export default defineComponent({
 			unsubscribeExternal: null as (() => void) | null,
 			boardReloadTimer: null as number | null,
 			liveTimer: null as number | null,
+			unsubscribePush: null as (() => void) | null,
 			refreshTimers: {} as Record<number, number>,
 		}
 	},
@@ -688,11 +690,17 @@ export default defineComponent({
 		window.addEventListener('focus', this.onWake)
 		document.addEventListener('visibilitychange', this.onWake)
 		this.liveTimer = window.setInterval(this.onWake, 60_000)
+		this.unsubscribePush = onBoardChanged((boardId) => {
+			if (boardId === this.boardId) {
+				this.onWake()
+			}
+		})
 	},
 
 	beforeUnmount() {
 		this.unsubscribeOutbox?.()
 		this.unsubscribeExternal?.()
+		this.unsubscribePush?.()
 		window.removeEventListener('focus', this.onWake)
 		document.removeEventListener('visibilitychange', this.onWake)
 		if (this.liveTimer !== null) {

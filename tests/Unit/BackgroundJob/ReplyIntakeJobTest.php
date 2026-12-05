@@ -29,6 +29,7 @@ use OCP\L10N\IFactory;
 use OCP\Security\RateLimiting\ILimiter;
 use OCP\Security\RateLimiting\IRateLimitExceededException;
 use PHPUnit\Framework\MockObject\MockObject;
+use OCA\Projektwerk\Service\LivePushService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use ReflectionMethod;
@@ -66,6 +67,10 @@ class ReplyIntakeJobTest extends TestCase {
 
 	private AbstractLogger $logger;
 
+	private ReplyMailboxSettings&MockObject $settings;
+
+	private LivePushService&MockObject $push;
+
 	/** @var array<string, int> Anfragen je Konto, wie der Nextcloud-Zähler über mehrere Läufe hinweg */
 	private array $stunde = [];
 
@@ -78,6 +83,8 @@ class ReplyIntakeJobTest extends TestCase {
 
 		$settings = $this->createMock(ReplyMailboxSettings::class);
 		$settings->method('getReplyAddress')->willReturn('projekte@firma.de');
+		$this->settings = $settings;
+		$this->push = $this->createMock(LivePushService::class);
 
 		// Die Outbox-Zeile zum Token: Empfänger + Vorgang.
 		$zeile = new MailOutbox();
@@ -138,7 +145,16 @@ class ReplyIntakeJobTest extends TestCase {
 				}
 			},
 			$this->limiter(),
+			$this->push,
 		);
+	}
+
+	public function testLiveHinweiseGehenJeLaufRausAuchWennDasPostfachFehlt(): void {
+		$this->settings->method('isEnabled')->willReturn(true);
+		$this->settings->method('getImapConfig')->willReturn(['host' => '127.0.0.1', 'port' => 1, 'security' => 'none', 'user' => 'u', 'password' => 'p', 'folder' => 'INBOX']);
+		$this->push->expects($this->once())->method('flush');
+
+		(new ReflectionMethod($this->job, 'run'))->invoke($this->job, null);
 	}
 
 	private function limiter(): ILimiter {

@@ -17,6 +17,7 @@ use OCA\Projektwerk\Imap\ImapClient;
 use OCA\Projektwerk\Imap\ImapCommandRejectedException;
 use OCA\Projektwerk\Imap\MimeMessage;
 use OCA\Projektwerk\Service\CommentService;
+use OCA\Projektwerk\Service\LivePushService;
 use OCA\Projektwerk\Service\ReplyMailboxSettings;
 use OCA\Projektwerk\Service\ReplyTextExtractor;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -93,6 +94,7 @@ class ReplyIntakeJob extends TimedJob {
 		private IFactory $l10nFactory,
 		private LoggerInterface $logger,
 		private ILimiter $limiter,
+		private LivePushService $livePush,
 	) {
 		parent::__construct($time);
 		$this->setInterval(self::INTERVALL_SEKUNDEN);
@@ -127,6 +129,8 @@ class ReplyIntakeJob extends TimedJob {
 			$this->logger->warning('ProjektWerk: Antwort-Postfach nicht erreichbar', ['exception' => $e]);
 		} finally {
 			$client->logout();
+			// Ein langlebiger Worker erreicht das Prozessende nie; die Hinweise gehen je Lauf raus.
+			$this->livePush->flush();
 		}
 	}
 

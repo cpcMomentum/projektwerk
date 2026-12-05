@@ -6,6 +6,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Board aktualisiert sich selbst** (#18): Ein offenes Board lädt beim Zurückkommen ins Fenster und alle
+  60 Sekunden still nach, ohne Ladeanzeige und ohne laufendes Ziehen zu stören. Ist auf der Instanz die
+  Nextcloud-App „Client Push" (notify_push) eingerichtet, erscheinen Änderungen anderer sofort. Den Hinweis
+  bekommt nur, wer den geänderten Vorgang sehen darf. Ohne die App bleibt es beim Nachladen im Takt.
+
 ## [0.7.0] - 2026-12-05
 
 ### Added
