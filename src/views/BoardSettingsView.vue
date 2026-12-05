@@ -539,58 +539,12 @@
 						<option v-for="c in store.companySuggestions" :key="c" :value="c" />
 					</datalist>
 
-					<fieldset class="pw-nurlesen" :disabled="store.readOnly">
-						<div class="pw-settings__row">
-							<!--
-						Eigener Endpunkt statt Nextclouds Personensuche: Die
-						liefert in Gast-Sitzungen eine leere Liste, und ein
-						Aufruf mit dieser Eigenschaft waere irgendwann an einer
-						Stelle kopiert, wo Gaeste hinkommen.
-					-->
-							<NcTextField
-								v-model="memberSearch"
-								:labelOutside="true"
-								:aria-label="t('projektwerk', 'Person suchen')"
-								:placeholder="t('projektwerk', 'Person suchen')"
-								@update:modelValue="searchPeople" />
-							<select v-model="newMemberRole" :aria-label="t('projektwerk', 'Rolle')">
-								<option value="internal">
-									{{ t('projektwerk', 'Intern') }}
-								</option>
-								<option value="external">
-									{{ t('projektwerk', 'Kundenseite') }}
-								</option>
-							</select>
-							<NcButton :disabled="busy || newMember === ''" @click="addMemberToBoard">
-								{{ t('projektwerk', 'Hinzufügen') }}
-							</NcButton>
-						</div>
-					</fieldset>
-
-					<div v-if="candidates.length > 0" class="pw-settings__hits">
-						<button
-							v-for="person in candidates"
-							:key="person.userId"
-							type="button"
-							class="pw-settings__hit"
-							:aria-pressed="newMember === person.userId"
-							@click="newMember = person.userId">
-							<!--
-							Name plus E-Mail zur Unterscheidung (#309): zwei Konten
-							mit gleichem Anzeigenamen sind sonst nicht auseinander-
-							zuhalten. Die interne Konto-ID (bei Gästen ein Hash)
-							erscheint NICHT mehr; Gäste sind als „Gast" markiert
-							(F2 — ihre System-E-Mail ist die Einladungsadresse).
-						-->
-							<span class="pw-person__name">{{ person.displayName }}</span>
-							<span v-if="person.email || person.isGuest" class="pw-person__org">
-								{{ person.email || t('projektwerk', 'Gast') }}
-							</span>
-						</button>
-					</div>
-					<span v-else-if="memberSearch.trim() !== '' && !searching" class="pw-settings__hint">
-						{{ t('projektwerk', 'Keine passenden Konten gefunden.') }}
-					</span>
+					<MemberPicker
+						ref="picker"
+						:boardId="boardId"
+						:busy="busy"
+						:readOnly="store.readOnly"
+						@add="addMemberToBoard" />
 					<span class="pw-settings__hint">
 						{{ t('projektwerk', 'Personenweise, keine Gruppen — die Rolle hängt an der Mitgliedschaft, nicht am Nextcloud-Konto.') }}
 					</span>
@@ -784,8 +738,8 @@
 </template>
 
 <script lang="ts">
+import type { PickedMember } from '@/components/MemberPicker.vue'
 import type { SettingsGroup } from '@/components/PwSettingsNav.vue'
-import type { Candidate } from '@/services/settings'
 import type { Column, Member, MemberRole, SiblingBoard } from '@/types/board'
 
 import { n, t } from '@nextcloud/l10n'
@@ -806,6 +760,7 @@ import FolderIcon from 'vue-material-design-icons/Folder.vue'
 import FolderPlusIcon from 'vue-material-design-icons/FolderPlus.vue'
 import LockIcon from 'vue-material-design-icons/Lock.vue'
 import FolderPicker from '@/components/FolderPicker.vue'
+import MemberPicker from '@/components/MemberPicker.vue'
 import ProjectLogList from '@/components/ProjectLogList.vue'
 import PwSettingsNav from '@/components/PwSettingsNav.vue'
 import { ensureFolder, standardFolderPath } from '@/services/folders'
@@ -818,7 +773,6 @@ import {
 	removeMember,
 	renameColumn,
 	reorderColumns,
-	searchCandidates,
 	setBoardArchived,
 	setColumnFinalOutcome,
 	setProjectArchived,
@@ -854,7 +808,7 @@ function parentPath(path: string): string {
 export default defineComponent({
 	name: 'BoardSettingsView',
 
-	components: { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, DeleteIcon, FolderIcon, FolderPicker, FolderPlusIcon, LockIcon, NcAvatar, NcButton, NcCheckboxRadioSwitch, NcDialog, NcEmptyContent, NcNoteCard, NcSelect, NcTextField, ProjectLogList, PwSettingsNav },
+	components: { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, DeleteIcon, FolderIcon, FolderPicker, FolderPlusIcon, LockIcon, MemberPicker, NcAvatar, NcButton, NcCheckboxRadioSwitch, NcDialog, NcEmptyContent, NcNoteCard, NcSelect, NcTextField, ProjectLogList, PwSettingsNav },
 
 	setup() {
 		return { store: useBoardStore() }
@@ -866,13 +820,6 @@ export default defineComponent({
 			newColumn: '',
 			/** Entwurf je Spalte, solange getippt wird. */
 			columnDrafts: {} as Record<number, string>,
-			newMember: '',
-			memberSearch: '',
-			searching: false,
-			candidates: [] as Candidate[],
-			searchTimer: null as ReturnType<typeof setTimeout> | null,
-			searchToken: 0,
-			newMemberRole: 'external' as MemberRole,
 			// Repo-Live-Suche (#196) — eigener Such-State, damit die
 			// Mitglieder-Suche darüber unberührt bleibt.
 			repoHits: [] as string[],
@@ -1640,53 +1587,6 @@ export default defineComponent({
 		},
 
 		/**
-		 * Konten suchen — gedrosselt, nicht bei jedem Tastendruck.
-		 *
-		 * Eine Suche je Zeichen hiesse ein Aufruf pro Anschlag. Das Zeitfenster
-		 * allein reicht aber nicht: Zwei tatsaechlich abgeschickte Anfragen
-		 * koennen im Netz die Reihenfolge tauschen. Ein Zaehler je Anfrage
-		 * verwirft deshalb jede Antwort, die nicht mehr zur letzten gehoert.
-		 */
-		searchPeople() {
-			if (this.searchTimer !== null) {
-				clearTimeout(this.searchTimer)
-			}
-			this.newMember = ''
-			this.searchToken += 1
-
-			const begriff = this.memberSearch.trim()
-			if (begriff === '') {
-				this.candidates = []
-				this.searching = false
-
-				return
-			}
-
-			this.searching = true
-			const token = this.searchToken
-			this.searchTimer = setTimeout(async () => {
-				try {
-					const treffer = await searchCandidates(this.boardId, begriff)
-					if (token === this.searchToken) {
-						this.candidates = treffer
-					}
-				} catch (e) {
-					if (token === this.searchToken) {
-						// Ohne Verwaltungsrecht antwortet der Server mit 403 statt
-						// mit einer leeren Liste — die Meldung sagt dann, woran es
-						// liegt, statt „niemand gefunden" vorzutäuschen.
-						this.candidates = []
-						showFailure(e, t('projektwerk', 'Suche fehlgeschlagen'))
-					}
-				} finally {
-					if (token === this.searchToken) {
-						this.searching = false
-					}
-				}
-			}, 300)
-		},
-
-		/**
 		 * Repos suchen, während getippt wird (#196) — gedrosselt und rennfest,
 		 * wie die Personensuche darüber. Ein **leerer** Feldinhalt liefert die
 		 * ersten Repos (Dropdown-Gefühl), statt die Liste zu leeren.
@@ -1763,23 +1663,20 @@ export default defineComponent({
 			this.repoSuchFehler = ''
 		},
 
-		addMemberToBoard() {
-			const userId = this.newMember
-			if (userId === '') {
-				return
-			}
+		/**
+		 * @param picked Treffer und Rolle aus dem Bauteil.
+		 */
+		addMemberToBoard(picked: PickedMember) {
 			// Firma vorbelegen (#309): intern = eigene Firma, extern = Kunde des
 			// Projekts. Danach in der Zeile überschreibbar (z. B. Subunternehmer).
-			const company = this.newMemberRole === 'external'
+			const company = picked.role === 'external'
 				? this.blankToNull(this.board.customer)
 				: this.blankToNull(this.board.orgInternal)
 
 			return this.write(
 				async () => {
-					await addMember(this.boardId, { userId, role: this.newMemberRole, company })
-					this.newMember = ''
-					this.memberSearch = ''
-					this.candidates = []
+					await addMember(this.boardId, { userId: picked.userId, role: picked.role, company })
+					;(this.$refs.picker as InstanceType<typeof MemberPicker> | undefined)?.clear()
 				},
 				t('projektwerk', 'Mitglied konnte nicht hinzugefügt werden'),
 			)
