@@ -78,13 +78,14 @@ class WerkPlusEndNotices {
 			}
 		}
 
+		// Am Ende einer freien Lizenz endet kein WerkPlus, auch wenn sie erst nach der Karenz gesehen wird.
+		if ($token !== null && $token->tier !== 'werkplus') {
+			$this->clear();
+			return;
+		}
+
 		$ended = $token === null || $token->stateAt($now) === EntitlementToken::STATE_EXPIRED;
 		if (!$ended && $token->trial !== true) {
-			// Am Ende einer freien Lizenz endet kein WerkPlus.
-			if ($token->tier !== 'werkplus') {
-				$this->clear();
-				return;
-			}
 			$this->setOwn(self::K_SEEN_KEY, $keyHash);
 			$this->setOwn(self::K_SEEN_UNTIL, (string)($token->licenseValidUntil ?? $token->expiresAt));
 			$this->setOwn(self::K_NOTICE_END, '');
