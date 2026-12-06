@@ -6,11 +6,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-06
+
 ### Added
 
 - **Board aktualisiert sich selbst** (#18): Ein offenes Board lädt beim Zurückkommen ins Fenster und alle
   60 Sekunden still nach, ohne Ladeanzeige und ohne laufendes Ziehen zu stören. Ist auf der Instanz die
-  Nextcloud-App „Client Push" (notify_push) eingerichtet, erscheinen Änderungen anderer sofort. Den Hinweis
+  Nextcloud-App „Client Push" (notify_push) eingerichtet, erscheinen geänderte Vorgänge sofort. Den Hinweis
   bekommt nur, wer den geänderten Vorgang sehen darf. Ohne die App bleibt es beim Nachladen im Takt.
 - **Ende von WerkPlus wird gemeldet** (#564): Endet ein bezahltes WerkPlus, ohne dass verlängert wird, bekommen
   die Administratoren einmal eine Benachrichtigung. Sie nennt die Funktionen, die jetzt aus sind, und verlinkt

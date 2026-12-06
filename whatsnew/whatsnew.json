@@ -1,4 +1,23 @@
 {
+	"0.8.0": [
+		{
+			"title": {
+				"de": "Board bleibt von selbst aktuell",
+				"en": "The board stays up to date by itself"
+			},
+			"text": {
+				"de": "Ein offenes Board lädt Änderungen anderer still nach, beim Zurückkehren ins Fenster und jede Minute. Ist auf der Nextcloud die App „Client Push“ eingerichtet, erscheinen geänderte Vorgänge sofort.",
+				"en": "An open board quietly loads changes made by others when you return to the window and every minute. If the Nextcloud app “Client Push” is set up, changed tickets appear immediately."
+			},
+			"icon": "account-group",
+			"where": {
+				"de": "Auf jedem Board",
+				"en": "On every board"
+			},
+			"adminOnly": false,
+			"plus": false
+		}
+	],
 	"0.7.0": [
 		{
 			"title": {
