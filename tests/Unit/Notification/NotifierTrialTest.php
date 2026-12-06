@@ -12,6 +12,7 @@ namespace OCA\Projektwerk\Tests\Unit\Notification;
 use OCA\Projektwerk\Db\TicketMapper;
 use OCA\Projektwerk\License\LicenseService;
 use OCA\Projektwerk\License\TrialNotices;
+use OCA\Projektwerk\License\WerkPlusEndNotices;
 use OCA\Projektwerk\Notification\Notifier;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IDateTimeFormatter;
@@ -110,6 +111,26 @@ class NotifierTrialTest extends TestCase {
 		$this->trialEndsAt = null;
 		$this->tier = 'free';
 		$this->assertStringContainsString('läuft im freien Umfang weiter', $this->prepare(TrialNotices::SUBJECT_END)['subject']);
+	}
+
+	public function testEndOfWerkPlusNamesEveryGatedFeatureAndOffersRenewal(): void {
+		$this->trialEndsAt = null;
+		$this->tier = 'free';
+		$parsed = $this->prepare(WerkPlusEndNotices::SUBJECT);
+
+		$this->assertSame('WerkPlus ist für diese Nextcloud nicht mehr aktiv. Weitere aktive Projekte, weitere Kundenprojekte, mehrere Boards je Projekt, E-Mail-Antworten, KI-Zugriff über MCP sind jetzt aus, deine gespeicherten Daten bleiben erhalten.', $parsed['subject']);
+		$this->assertSame('https://werkwolke.de/preis?app=projektwerk', $parsed['link']);
+		$this->assertSame('https://werkwolke.de/preis?app=projektwerk', $parsed['actionLink']);
+		$this->assertSame("'renew'", $parsed['setLabel']);
+		$this->assertSame("'WerkPlus verlängern'", $parsed['setParsedLabel']);
+	}
+
+	public function testEndOfWerkPlusIsDiscardedOnceWerkPlusIsActiveAgain(): void {
+		$this->trialEndsAt = null;
+		$this->tier = 'werkplus';
+
+		$this->expectException(AlreadyProcessedException::class);
+		$this->prepare(WerkPlusEndNotices::SUBJECT);
 	}
 
 	public function testAnUnknownWerkPlusSubjectIsDiscarded(): void {

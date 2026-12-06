@@ -135,8 +135,8 @@ class ArchitectureTest extends TestCase {
 	 */
 	public function testNoAdminBackdoorInLib(): void {
 		$forbidden = ['isAdmin', 'IGroupManager'];
-		// Nur Empfänger der WerkPlus-Erinnerung an die Admin-Gruppe, kein Zugriff auf Projektdaten.
-		$allowed = ['License/TrialNotices.php'];
+		// Nur Empfänger der WerkPlus-Meldungen an die Admin-Gruppe, kein Zugriff auf Projektdaten.
+		$allowed = ['License/TrialNotices.php', 'License/WerkPlusEndNotices.php'];
 
 		$offenders = [];
 		foreach ($this->phpFilesIn(self::LIB) as $relative => $path) {
