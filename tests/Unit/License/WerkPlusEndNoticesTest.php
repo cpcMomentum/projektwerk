@@ -415,6 +415,28 @@ class WerkPlusEndNoticesTest extends TestCase {
 		$this->assertSame([], $this->sent);
 	}
 
+	public function testValidFreeTokenClearsAllThreeEntriesAndNeverReports(): void {
+		$this->storeToken();
+		$this->check();
+		$this->config['projektwerk/werkplus_notice_end'] = '123';
+		$this->storeToken(['tier' => 'free']);
+
+		$this->nextDay();
+		$this->check();
+
+		$this->assertNull($this->own('werkplus_seen_key'));
+		$this->assertNull($this->own('werkplus_seen_until'));
+		$this->assertNull($this->own('werkplus_notice_end'));
+
+		$this->now = self::NOW + 45 * self::DAY;
+		$this->check();
+		unset($this->config['werkwolke/token']);
+		$this->nextDay();
+		$this->check();
+
+		$this->assertSame([], $this->sent);
+	}
+
 	public function testTrialAfterAReportedEndReportsNoSecondTime(): void {
 		$this->storeToken();
 		$this->check();

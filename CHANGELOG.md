@@ -15,7 +15,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Ende von WerkPlus wird gemeldet** (#564): Endet ein bezahltes WerkPlus, ohne dass verlängert wird, bekommen
   die Administratoren einmal eine Benachrichtigung. Sie nennt die Funktionen, die jetzt aus sind, und verlinkt
   die Verlängerung. Die gespeicherten Daten bleiben erhalten. Geprüft wird höchstens einmal am Tag; ein
-  Testzeitraum löst die Meldung nicht aus.
+  Testzeitraum und eine freie Lizenz lösen die Meldung nicht aus (#566).
 
 ## [0.7.0] - 2026-12-05
 
