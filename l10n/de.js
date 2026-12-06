@@ -860,6 +860,12 @@ OC.L10N.register(
     "Die kanonische Endpunkt-URL fehlt (mcp_resource_url). Der Endpunkt bleibt geschlossen. Schalte den KI-Zugriff in ProjektWerk unter Verwaltung › KI-Zugriff aus und wieder ein, dann wird sie gesetzt." : "Die kanonische Endpunkt-URL fehlt (mcp_resource_url). Der Endpunkt bleibt geschlossen. Schalte den KI-Zugriff in ProjektWerk unter Verwaltung › KI-Zugriff aus und wieder ein, dann wird sie gesetzt.",
     "Die Verlängerung von oidc-Tokens läuft nach %s Sekunden ab (refresh_expire_time). Wer ein über OAuth verbundenes KI-Werkzeug länger nicht nutzt, muss sich danach neu anmelden. Empfohlen sind mindestens 30 Tage." : "Die Verlängerung von oidc-Tokens läuft nach %s Sekunden ab (refresh_expire_time). Wer ein über OAuth verbundenes KI-Werkzeug länger nicht nutzt, muss sich danach neu anmelden. Empfohlen sind mindestens 30 Tage.",
     "Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist ProjektWerk jede Anfrage von KI-Werkzeugen ab, die Einstellungen bleiben gespeichert." : "Der KI-Zugriff über MCP ist Teil von WerkPlus. Ohne WerkPlus-Lizenz weist ProjektWerk jede Anfrage von KI-Werkzeugen ab, die Einstellungen bleiben gespeichert.",
-    "Kommentar löschen" : "Kommentar löschen"
+    "Kommentar löschen" : "Kommentar löschen",
+    "WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten." : "WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten.",
+    "WerkPlus verlängern" : "WerkPlus verlängern",
+    "weitere aktive Projekte" : "weitere aktive Projekte",
+    "weitere Kundenprojekte" : "weitere Kundenprojekte",
+    "mehrere Boards je Projekt" : "mehrere Boards je Projekt",
+    "E-Mail-Antworten" : "E-Mail-Antworten"
 },
 "nplurals=2; plural=(n != 1);");

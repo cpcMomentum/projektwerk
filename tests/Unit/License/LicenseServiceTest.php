@@ -12,6 +12,7 @@ namespace OCA\Projektwerk\Tests\Unit\License;
 use OCA\Projektwerk\License\InstanceId;
 use OCA\Projektwerk\License\SharedStore;
 use OCA\Projektwerk\License\TrialNotices;
+use OCA\Projektwerk\License\WerkPlusEndNotices;
 use OCA\Projektwerk\License\WerkPlusApiException;
 use OCA\Projektwerk\License\LicenseService;
 use OCA\Projektwerk\License\WerkPlusClient;
@@ -42,9 +43,13 @@ class LicenseServiceTest extends TestCase {
 	private WerkPlusClient&MockObject $client;
 	private ?LoggerInterface $logger = null;
 	private TrialNotices $trialNotices;
+	private WerkPlusEndNotices $endNotices;
+
+	private ?\Throwable $failWrite = null;
 
 	protected function setUp(): void {
 		parent::setUp();
+		$this->failWrite = null;
 		$this->config = [];
 		$this->shared = [];
 		$this->sensitive = [];
@@ -54,6 +59,7 @@ class LicenseServiceTest extends TestCase {
 		$this->client = $this->createMock(WerkPlusClient::class);
 		$this->logger = null;
 		$this->trialNotices = $this->createStub(TrialNotices::class);
+		$this->endNotices = $this->createStub(WerkPlusEndNotices::class);
 	}
 
 	/** @return array<string, string> */
@@ -72,6 +78,9 @@ class LicenseServiceTest extends TestCase {
 		);
 		$appConfig->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value, bool $lazy = false, bool $sensitive = false): bool {
+				if ($this->failWrite !== null) {
+					throw $this->failWrite;
+				}
 				$bucket = &$this->bucket($app);
 				$bucket[$key] = $value;
 				$this->sensitive[$app . '/' . $key] = $sensitive;
@@ -108,6 +117,7 @@ class LicenseServiceTest extends TestCase {
 			$appManager,
 			$this->logger ?? $this->createStub(LoggerInterface::class),
 			$this->trialNotices,
+			$this->endNotices,
 		);
 	}
 
@@ -894,5 +904,59 @@ class LicenseServiceTest extends TestCase {
 
 		$this->assertSame('wp_ANDERERSCHLUESSEL', $this->shared['key']);
 		$this->assertSame(['pw_projects'], $this->service()->getStatus()['features']);
+	}
+
+	public function testEndeVonWerkPlusWirdHoechstensEinmalAmTagGeprueft(): void {
+		$this->storeToken();
+		$end = $this->createMock(WerkPlusEndNotices::class);
+		$end->expects($this->exactly(2))->method('checkIfDue')->with(self::UUID);
+		$this->endNotices = $end;
+		$service = $this->service();
+
+		$service->hasFeature('pw_projects');
+		$service->tier();
+		$this->now += 86400 - 1;
+		$service->getStatus();
+		$this->now += 1;
+		$service->hasFeature('pw_mcp');
+	}
+
+	public function testEndeVonWerkPlusWirdAuchOhneGespeichertesTokenGeprueft(): void {
+		$end = $this->createMock(WerkPlusEndNotices::class);
+		$end->expects($this->once())->method('checkIfDue')->with(self::UUID);
+		$this->endNotices = $end;
+
+		$this->service()->tier();
+	}
+
+	public function testDieEndePruefungSiehtEinenUebernommenenAltenSchluessel(): void {
+		$this->config = ['werkplus_key' => self::KEY];
+		$seen = null;
+		$end = $this->createMock(WerkPlusEndNotices::class);
+		$end->expects($this->once())->method('checkIfDue')->willReturnCallback(function () use (&$seen): void {
+			$seen = $this->shared['key'] ?? '';
+		});
+		$this->endNotices = $end;
+
+		$this->service()->tier();
+
+		$this->assertSame(self::KEY, $seen);
+	}
+
+	public function testEinFehlerDerEndePruefungLegtDieLizenzNichtLahm(): void {
+		$this->storeToken();
+		$end = $this->createStub(WerkPlusEndNotices::class);
+		$end->method('checkIfDue')->willThrowException(new \RuntimeException('kaputt'));
+		$this->endNotices = $end;
+
+		$this->assertSame('werkplus', $this->service()->tier());
+	}
+
+	public function testEinFehlerBeimUebernehmenDesAltenSchluesselsWirdNichtVerschluckt(): void {
+		$this->config = ['werkplus_key' => self::KEY];
+		$this->failWrite = new \RuntimeException('db');
+
+		$this->expectException(\RuntimeException::class);
+		$this->service()->tier();
 	}
 }

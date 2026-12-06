@@ -26,6 +26,8 @@
 		:disabled="store.readOnly"
 		tag="div"
 		class="pw-stack__drag"
+		@start="onDragStart"
+		@end="onDragEnd"
 		@add="onDrop"
 		@update="onDrop">
 		<TicketCard
@@ -106,6 +108,7 @@ export default defineComponent({
 			 * die Wahrheit kommt danach vom Server zurück und setzt ihn neu.
 			 */
 			lokal: [...this.tickets] as Ticket[],
+			ziehtHier: false,
 		}
 	},
 
@@ -118,7 +121,23 @@ export default defineComponent({
 		},
 	},
 
+	beforeUnmount() {
+		this.onDragEnd()
+	},
+
 	methods: {
+		onDragStart(): void {
+			this.ziehtHier = true
+			this.store.setDragging(true)
+		},
+
+		onDragEnd(): void {
+			if (this.ziehtHier) {
+				this.ziehtHier = false
+				this.store.setDragging(false)
+			}
+		},
+
 		/**
 		 * Eine Karte wurde abgelegt — innerhalb der Spalte (`update`) oder aus
 		 * einer anderen (`add`). Beide Male ist der Spiegel bereits umsortiert; die

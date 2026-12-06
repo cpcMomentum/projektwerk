@@ -7,6 +7,7 @@ import { shallowMount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
 import BoardDragLayer from '@/components/board/BoardDragLayer.vue'
+import { useBoardStore } from '@/stores/boardStore'
 
 describe('BoardDragLayer', () => {
 	it('reicht beim Abschließen das gewählte Ergebnis und das Archivieren an das Board weiter', async () => {
@@ -23,5 +24,24 @@ describe('BoardDragLayer', () => {
 
 		expect(w.emitted('toggleclosed')?.[0]).toEqual([ticket, 'discarded'])
 		expect(w.emitted('togglearchived')?.[0]).toEqual([ticket])
+	})
+
+	it('hält das stille Nachladen an, solange eine Karte gezogen wird', () => {
+		setActivePinia(createPinia())
+		const store = useBoardStore()
+		const w = shallowMount(BoardDragLayer, {
+			props: { tickets: [], columnId: 1 },
+			global: { stubs: { VueDraggable: { name: 'VueDraggable', template: '<div><slot /></div>' } } },
+		})
+		const drag = w.findComponent({ name: 'VueDraggable' })
+
+		drag.vm.$emit('start')
+		expect(store.dragging).toBe(true)
+		drag.vm.$emit('end')
+		expect(store.dragging).toBe(false)
+
+		drag.vm.$emit('start')
+		w.unmount()
+		expect(store.dragging).toBe(false)
 	})
 })

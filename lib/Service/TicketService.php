@@ -166,6 +166,8 @@ class TicketService {
 					$this->columnTitle($viewer, $fromColumnId),
 					$this->columnTitle($viewer, $targetColumnId),
 				);
+			} else {
+				$this->log->touched($viewer, $saved);
 			}
 			$this->db->commit();
 

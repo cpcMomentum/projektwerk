@@ -15,6 +15,7 @@ use OCA\Projektwerk\Db\TicketMapper;
 use OCA\Projektwerk\License\AppLinks;
 use OCA\Projektwerk\License\LicenseService;
 use OCA\Projektwerk\License\TrialNotices;
+use OCA\Projektwerk\License\WerkPlusEndNotices;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IDateTimeFormatter;
@@ -138,9 +139,11 @@ class Notifier implements INotifier {
 		if (!$this->trialNoticeCurrent($notification->getSubject(), $until)) {
 			throw new AlreadyProcessedException();
 		}
+		$ende = $notification->getSubject() === WerkPlusEndNotices::SUBJECT;
 		$satz = match ($notification->getSubject()) {
 			TrialNotices::SUBJECT_7D, TrialNotices::SUBJECT_1D => $l->t('Der WerkPlus-Testzeitraum endet am %s.', [$this->dates->formatDate($until, 'long', null, $l)]),
 			TrialNotices::SUBJECT_END => $l->t('Der WerkPlus-Testzeitraum ist beendet. ProjektWerk läuft im freien Umfang weiter, deine Daten bleiben erhalten.'),
+			WerkPlusEndNotices::SUBJECT => $l->t('WerkPlus ist für diese Nextcloud nicht mehr aktiv. %s sind jetzt aus, deine gespeicherten Daten bleiben erhalten.', [self::featureList($l)]),
 			default => throw new AlreadyProcessedException(),
 		};
 		$notification->setParsedSubject($satz);
@@ -149,8 +152,8 @@ class Notifier implements INotifier {
 			$this->urls->imagePath(Application::APP_ID, 'app-dark.svg'),
 		));
 		$kaufen = $notification->createAction();
-		$kaufen->setLabel('buy')
-			->setParsedLabel($l->t('Jetzt kaufen'))
+		$kaufen->setLabel($ende ? 'renew' : 'buy')
+			->setParsedLabel($ende ? $l->t('WerkPlus verlängern') : $l->t('Jetzt kaufen'))
 			->setLink(AppLinks::BUY, IAction::TYPE_WEB)
 			->setPrimary(true);
 		$notification->addParsedAction($kaufen);
@@ -166,8 +169,23 @@ class Notifier implements INotifier {
 			TrialNotices::SUBJECT_7D => $trialEndsAt === $until && $now < $until - 86400,
 			TrialNotices::SUBJECT_1D => $trialEndsAt === $until && $now < $until,
 			TrialNotices::SUBJECT_END => !($this->license->tier() === 'werkplus' && $trialEndsAt === null),
+			WerkPlusEndNotices::SUBJECT => $this->license->tier() !== 'werkplus',
 			default => false,
 		};
+	}
+
+	/** Alle Flags, hinter denen ProjektWerk heute eine Funktion sperrt; literale t()-Aufrufe für die Extraktion. */
+	private static function featureList(IL10N $l): string {
+		$labels = [
+			'pw_projects' => $l->t('weitere aktive Projekte'),
+			'pw_customer_projects' => $l->t('weitere Kundenprojekte'),
+			'pw_multi_board' => $l->t('mehrere Boards je Projekt'),
+			'pw_mail_reply' => $l->t('E-Mail-Antworten'),
+			'pw_mcp' => $l->t('KI-Zugriff über MCP'),
+		];
+		$list = implode(', ', array_values(array_intersect_key($labels, array_flip(LicenseService::FLAGS))));
+
+		return mb_strtoupper(mb_substr($list, 0, 1)) . mb_substr($list, 1);
 	}
 
 	/**
