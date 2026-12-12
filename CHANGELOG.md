@@ -7,6 +7,7 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Changed
+- Wartung: nc-app-tooling 1.31.0, MCP-Kern auf Kit 1.31.0.
 - Wartung: nc-app-tooling 1.30.0, MCP-Kern auf Kit 1.30.0 (Werkzeug-Schemas können Listen mit `items`, `minItems`, `maxItems` beschreiben)
 
 ## [0.8.0] - 2026-12-06
