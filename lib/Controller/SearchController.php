@@ -59,7 +59,7 @@ class SearchController extends Controller {
 
 		$query = is_string($q) ? trim($q) : '';
 		if ($query === '' || mb_strlen($query) > self::MAX_QUERY_LENGTH) {
-			return new JSONResponse(['error' => 'q must be 1 to ' . self::MAX_QUERY_LENGTH . ' characters.'], Http::STATUS_BAD_REQUEST);
+			return new JSONResponse(['error' => 'q must be 1 to ' . self::MAX_QUERY_LENGTH . ' characters.', 'code' => 'invalid_query'], Http::STATUS_BAD_REQUEST);
 		}
 
 		if ($boardId !== null) {
@@ -74,9 +74,9 @@ class SearchController extends Controller {
 		$offset = max(0, $offset);
 		$result = $this->search->search($this->userId, $query, $boardId, $projectId, $includeClosed, $limit, $offset);
 
-		return new JSONResponse([
-			'tickets' => $result['rows'],
-			'page' => ['limit' => $limit, 'offset' => $offset, 'hasMore' => $result['hasMore']],
-		]);
+		$response = new JSONResponse($result['rows']);
+		$response->addHeader('X-Total-Count', (string)$this->search->countMatching($this->userId, $query, $boardId, $projectId, $includeClosed));
+
+		return $response;
 	}
 }

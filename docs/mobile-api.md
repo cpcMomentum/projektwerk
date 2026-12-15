@@ -96,17 +96,24 @@ step assigned to me), `steps` (my open steps of the tickets on this page),
 asks for the next page while either `hasMore` is true. `boards` is an object
 keyed by board id; with no boards it is an empty array `[]`.
 
+Deviation from the list convention of the other WerkWolke apps (bare array plus
+`X-Total-Count`): `/tasks` is an existing route that the web UI reads as one
+object with several lists, so it keeps its shape and reports the totals in `page`.
+
 ### Search
 
 `GET /api/v1/search?q=...`: `q` 1 to 200 characters (else `400`), optional
 `boardId` (`404` for a board the person is not a member of), `projectId`,
 `includeClosed` (default `true`), `limit` (default 25, at most 100), `offset`.
 
+The answer is a bare JSON array, the same shape the other WerkWolke apps use for
+lists; the number of all matches (not only this page) is in the `X-Total-Count`
+header, and it counts only tickets the person may see.
+
 ```json
-{ "tickets": [ { "id": 1, "number": 1, "title": "...", "boardId": 1, "boardTitle": "...", "projectId": 1,
-                 "columnId": 1, "columnTitle": "...", "visibility": "public", "status": "open",
-                 "snippet": "...", "updatedAt": "2026-12-15T09:42:46+00:00" } ],
-  "page": { "limit": 25, "offset": 0, "hasMore": false } }
+[ { "id": 1, "number": 1, "title": "...", "boardId": 1, "boardTitle": "...", "projectId": 1,
+    "columnId": 1, "columnTitle": "...", "visibility": "public", "status": "open",
+    "snippet": "...", "updatedAt": "2026-12-15T09:42:46+00:00" } ]
 ```
 
 `status` is `open`, `done` or `discarded`.
@@ -157,7 +164,7 @@ there means the file no longer exists.
 
 | Status | Meaning |
 |---|---|
-| 400 | Invalid input; `error` explains |
+| 400 | Invalid input; `error` explains, `code` names it where the route is new (`invalid_query`) |
 | 401 | Not signed in or app password revoked: sign out locally |
 | 403 | Allowed to see, not allowed to do (e.g. editing someone else's comment) |
 | 404 | Not found or not visible; the two are deliberately the same |

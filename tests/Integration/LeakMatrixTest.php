@@ -2405,17 +2405,17 @@ class LeakMatrixTest extends IntegrationTestCase {
 
 			$response = $this->searchController($userId)->index('/', null, null, true, 100, 0);
 			$this->assertSame(Http::STATUS_OK, $response->getStatus(), $userId);
-			$ids = array_column($response->getData()['tickets'], 'id');
+			$ids = array_column($response->getData(), 'id');
 			$this->assertSame($this->fixture->idsFor($expected), $this->sorted($ids), $userId . ': Suchergebnis');
-			$this->assertFalse($response->getData()['page']['hasMore'], $userId);
+			$this->assertSame((string)count($expected), $response->getHeaders()['X-Total-Count'], $userId . ': Gesamtzahl nur der sichtbaren');
 		}
 
 		// Seiten ergeben zusammen dieselbe Menge, die letzte meldet kein „mehr".
 		$all = [];
 		for ($offset = 0, $more = true; $more && $offset < 20; $offset += 2) {
 			$data = $this->searchController(self::ANNA)->index('/', null, null, true, 2, $offset)->getData();
-			$all = [...$all, ...array_column($data['tickets'], 'id')];
-			$more = $data['page']['hasMore'];
+			$all = [...$all, ...array_column($data, 'id')];
+			$more = count($all) < count(self::VISIBLE[self::ANNA]);
 		}
 		$this->assertSame($this->fixture->idsFor(self::VISIBLE[self::ANNA]), $this->sorted($all), 'Anna, seitenweise');
 
@@ -2427,18 +2427,18 @@ class LeakMatrixTest extends IntegrationTestCase {
 
 	public function testSearchEndpointNarrowsByClosedStateAndProjectButNeverWidens(): void {
 		foreach ([self::ANNA, self::BERT, self::CARLA] as $userId) {
-			$all = array_column($this->searchController($userId)->index('/', null, null, true, 100, 0)->getData()['tickets'], 'id');
-			$open = array_column($this->searchController($userId)->index('/', null, null, false, 100, 0)->getData()['tickets'], 'id');
+			$all = array_column($this->searchController($userId)->index('/', null, null, true, 100, 0)->getData(), 'id');
+			$open = array_column($this->searchController($userId)->index('/', null, null, false, 100, 0)->getData(), 'id');
 			$this->assertSame([], array_values(array_diff($open, $all)), $userId . ': offen ist Teilmenge');
 			$this->assertLessThan(count($all), count($open), $userId . ': Geschlossenes fällt weg');
 
 			foreach ([$this->fixture->projectId, $this->fixture->otherProjectId] as $projectId) {
-				$inProject = array_column($this->searchController($userId)->index('/', null, $projectId, true, 100, 0)->getData()['tickets'], 'id');
+				$inProject = array_column($this->searchController($userId)->index('/', null, $projectId, true, 100, 0)->getData(), 'id');
 				$this->assertSame([], array_values(array_diff($inProject, $all)), $userId . ': Projektfilter erweitert nie');
 			}
 		}
 
-		$foreign = $this->searchController(self::ANNA)->index('/', null, $this->fixture->otherProjectId, true, 100, 0)->getData()['tickets'];
+		$foreign = $this->searchController(self::ANNA)->index('/', null, $this->fixture->otherProjectId, true, 100, 0)->getData();
 		$this->assertSame([], $foreign, 'Anna sieht im fremden Projekt nichts');
 	}
 

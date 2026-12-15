@@ -51,6 +51,10 @@ class TicketSearchService {
 		];
 	}
 
+	public function countMatching(string $userId, string $query, ?int $boardId, ?int $projectId, bool $includeClosed): int {
+		return $this->tickets->countVisibleMatching($userId, $query, $boardId, $projectId, $includeClosed);
+	}
+
 	/**
 	 * @param Ticket[] $tickets already filtered by the visibility rule
 	 * @param array<int, array<string, mixed>> $boards from {@see boardsById()}
