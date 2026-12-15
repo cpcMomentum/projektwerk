@@ -57,12 +57,15 @@ class CapabilitiesTest extends TestCase {
 		$features = $this->capabilities()->getCapabilities()['projektwerk']['features'];
 
 		foreach (['tasks.paging', 'tasks.filter', 'search', 'attachments.download', 'unread'] as $feature) {
-			$this->assertTrue($features[$feature] ?? null, $feature);
+			$this->assertContains($feature, $features);
 		}
 	}
 
-	public function testTheMobileGateIsAlwaysOpenInContractVersionOne(): void {
-		$this->assertTrue($this->capabilities()->getCapabilities()['projektwerk']['mobile']['enabled']);
+	public function testFeaturesAreAListOfKeysAndThereIsNoLicenceGate(): void {
+		$caps = $this->capabilities()->getCapabilities()['projektwerk'];
+
+		$this->assertTrue(array_is_list($caps['features']));
+		$this->assertArrayNotHasKey('mobile', $caps);
 	}
 
 	public function testItTellsAGuestSessionThatItIsAGuest(): void {

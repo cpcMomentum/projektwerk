@@ -37,19 +37,17 @@ field names are camelCase, timestamps are ISO 8601 with offset.
 {
   "version": "0.9.0",
   "api": { "version": 1 },
-  "features": { "tasks.paging": true, "tasks.filter": true, "search": true, "attachments.download": true, "unread": true },
-  "mobile": { "enabled": true },
+  "features": ["tasks.paging", "tasks.filter", "search", "attachments.download", "unread"],
   "account": { "guest": false }
 }
 ```
 
-A client treats a missing key as allowed and a present `false` as not offered.
-`mobile.enabled` is reserved for a server-side switch; in contract version 1 it
-is always `true`. A client still reads it, so that a later `false` shows a
-"not available for this account" state instead of data. A request without a
-session gets no `projektwerk` key at all (the capabilities are for signed-in
-accounts only); `account` is absent in the defensive case that a session user
-is missing.
+`features` lists what this server offers; a client gates on a key being in the
+list and treats an unknown key as ignorable. A server that does not list the app
+at all is an older one: the client stays usable and lets the server answer.
+There is no licence or switch in the capabilities. A request without a session
+gets no `projektwerk` key at all (the capabilities are for signed-in accounts
+only); `account` is absent in the defensive case that a session user is missing.
 
 ## Routes
 

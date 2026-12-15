@@ -19,10 +19,10 @@ use OCP\IUserSession;
  * What this server offers a client such as the mobile app, answered under
  * `projektwerk` in `GET /ocs/v1.php/cloud/capabilities`.
  *
- * The answer is static on purpose: the server never withholds a feature from a
- * session here. A client treats a missing key as "allowed" and a present `false`
- * as "not offered", so an older server that lacks this class stays usable. The
- * one per-session fact is the guest flag, which the app shows differently.
+ * `features` is a list of the keys this server offers; a client gates on a key
+ * being in the list, never on a version number. The answer is static on purpose,
+ * there is no licence gate; the one per-session fact is the guest flag, which the
+ * app shows differently.
  */
 class Capabilities implements ICapability {
 
@@ -40,14 +40,7 @@ class Capabilities implements ICapability {
 		$caps = [
 			'version' => $this->apps->getAppVersion(Application::APP_ID),
 			'api' => ['version' => self::API_VERSION],
-			'features' => [
-				'tasks.paging' => true,
-				'tasks.filter' => true,
-				'search' => true,
-				'attachments.download' => true,
-				'unread' => true,
-			],
-			'mobile' => ['enabled' => true],
+			'features' => ['tasks.paging', 'tasks.filter', 'search', 'attachments.download', 'unread'],
 		];
 
 		$user = $this->session->getUser();
