@@ -58,13 +58,45 @@ class TicketReadModel {
 
 	/** Dieselbe Form wie index(), über die übergebenen aktiven Boards; Archiviertes bleibt wie im Überblick draußen. */
 	public function indexAcrossBoards(string $userId, bool $includeClosed, array $activeBoardIds): array {
+		return $this->indexOf($userId, $this->activeVisible($userId, $includeClosed, $activeBoardIds));
+	}
+
+	/**
+	 * Wie viele offene Vorgänge „neu oder seit deinem Blick geändert" sind, je Board.
+	 *
+	 * Dieselbe Menge und dieselbe Regel wie der Punkt an der Karte ({@see changedSince()}),
+	 * nur gezählt: Archiviertes und Geschlossenes bleibt wie im Überblick draußen.
+	 *
+	 * @param int[] $activeBoardIds
+	 * @return array<int, int> boardId => Anzahl, nur Boards mit mindestens einem
+	 */
+	public function unreadByBoard(string $userId, array $activeBoardIds): array {
+		$tickets = $this->activeVisible($userId, false, $activeBoardIds);
+		$ids = array_map(static fn (Ticket $ticket): int => (int)$ticket->getId(), $tickets);
+
+		$changed = $this->changedSince($userId, $tickets, $ids);
+		$byBoard = [];
+		foreach ($tickets as $ticket) {
+			if (isset($changed[(int)$ticket->getId()])) {
+				$byBoard[(int)$ticket->getBoardId()] = ($byBoard[(int)$ticket->getBoardId()] ?? 0) + 1;
+			}
+		}
+		ksort($byBoard);
+
+		return $byBoard;
+	}
+
+	/**
+	 * @param int[] $activeBoardIds
+	 * @return Ticket[]
+	 */
+	private function activeVisible(string $userId, bool $includeClosed, array $activeBoardIds): array {
 		$active = array_flip($activeBoardIds);
-		$tickets = array_values(array_filter(
+
+		return array_values(array_filter(
 			$this->tickets->findVisibleAcrossBoardsAll($userId, $includeClosed ? TaskFilter::withClosed() : TaskFilter::openOnly()),
 			static fn (Ticket $ticket): bool => $ticket->getArchivedAt() === null && isset($active[(int)$ticket->getBoardId()]),
 		));
-
-		return $this->indexOf($userId, $tickets);
 	}
 
 	/** @param Ticket[] $tickets bereits gefiltert */

@@ -24,7 +24,10 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\AppFramework\Http\Response;
+use OCP\AppFramework\Http\StreamResponse;
 use OCP\Files\InvalidPathException;
+use OCP\Files\NotFoundException;
 use OCP\Files\NotEnoughSpaceException;
 use OCP\Files\NotPermittedException;
 use OCP\IL10N;
@@ -34,12 +37,12 @@ use OCP\Lock\LockedException;
 /**
  * Anhaenge anhaengen und wieder loesen.
  *
- * **Kein Lesepfad**, wie beim {@see StepController} und beim
+ * **Kein Listenpfad**, wie beim {@see StepController} und beim
  * {@see CommentController}: Die Anhaenge kommen ueber `ticket#show` mit, aus
- * derselben gefilterten Ticketmenge (§5.8). Und **kein Auslieferungspfad**: Die
- * Datei holt der Browser bei Nextcloud, nicht bei uns. Ein eigener Downloadweg
- * waere ein zweiter Ort, an dem der Dateizugriff stimmen muesste — bei einer
- * App, deren ganze Zusage darauf beruht, dass es einen gibt.
+ * derselben gefilterten Ticketmenge (§5.8).
+ *
+ * {@see download()} dient der mobilen App (docs/mobile-api.md): gefilterte
+ * Ticketmenge, dann Dateizugriff der Person; scheitert eines, 404 ohne Grund.
  *
  * **Ratenbegrenzung am Anhaengen.** Niedriger als bei den Kommentaren: Ein
  * Anhang kostet Platz, nicht nur eine Zeile, und die Kundenseite hat den
@@ -108,6 +111,69 @@ class AttachmentController extends Controller {
 				fclose($strom);
 			}
 		}
+	}
+
+	/**
+	 * Die Datei ausliefern — immer als Download, nie zur Anzeige im Browser.
+	 *
+	 * **`attachment` und `nosniff`:** Die Datei stammt von Dritten, bis hin zu
+	 * HTML oder SVG, und kaeme von der Ursprungsadresse der Nextcloud. Ohne
+	 * beides wuerde ein Browser sie dort ausfuehren.
+	 *
+	 * **404 fuer alles Nicht-Erreichbare** — verborgener Vorgang, unbekannter
+	 * Anhang, fehlende oder nicht freigegebene Datei: Die Antwort darf nicht
+	 * verraten, welcher Fall vorliegt.
+	 */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: 600, period: 3600)]
+	public function download(int $boardId, int $attachmentId): Response {
+		if ($this->userId === null) {
+			return new JSONResponse([], Http::STATUS_UNAUTHORIZED);
+		}
+
+		try {
+			$viewer = $this->access->contextFor($this->userId, $boardId);
+			$file = $this->service->fileFor($viewer, $attachmentId);
+			$stream = $file->fopen('rb');
+		} catch (NotAMemberException|DoesNotExistException|NotPermittedException|NotFoundException) {
+			return new JSONResponse([], Http::STATUS_NOT_FOUND);
+		} catch (LockedException) {
+			return new JSONResponse(
+				['error' => $this->l10n->t('Die Datei ist gerade in Bearbeitung. Bitte in einem Moment erneut versuchen.')],
+				Http::STATUS_CONFLICT,
+			);
+		}
+
+		if (!is_resource($stream)) {
+			return new JSONResponse([], Http::STATUS_NOT_FOUND);
+		}
+
+		$name = $file->getName();
+		$response = new StreamResponse($stream);
+		$response->addHeader('Content-Type', self::contentType($file->getMimeType()));
+		$response->addHeader('Content-Length', (string)$file->getSize());
+		$response->addHeader('Content-Disposition', self::disposition($name));
+		$response->addHeader('X-Content-Type-Options', 'nosniff');
+		$response->addHeader('Cache-Control', 'private, no-store');
+		$response->addHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+
+		return $response;
+	}
+
+	private static function contentType(?string $mime): string {
+		$mime = strtolower(trim((string)$mime));
+
+		return $mime === '' || preg_match('#^(text/html|application/xhtml\+xml|image/svg\+xml|text/xml|application/xml)#', $mime) === 1
+			? 'application/octet-stream'
+			: $mime;
+	}
+
+	// Dateiname ist Fremdtext: Steuerzeichen raus, Anfuehrungszeichen maskiert, ASCII-Rueckfall plus UTF-8-Name (RFC 6266/8187).
+	private static function disposition(string $name): string {
+		$clean = (string)preg_replace('/[\x00-\x1F\x7F]/', '', $name);
+		$ascii = (string)preg_replace('/[^\x20-\x7E]/', '_', $clean);
+
+		return sprintf('attachment; filename="%s"; filename*=UTF-8\'\'%s', addcslashes($ascii, '"\\'), rawurlencode($clean));
 	}
 
 	/**

@@ -62,6 +62,7 @@ final class ReadPathRegistry {
 		'TicketMapper::findVisibleAnywhere',
 		// Suche und Smart Picker (#419): boardübergreifend wie der Deep-Link, über dieselbe Regel.
 		'TicketMapper::findVisibleMatching',
+		'TicketMapper::countVisibleMatching',
 		// Der Wiederherstell-Abruf (#167). Der **einzige** Ticket-Lesepfad, der
 		// bewusst am Sichtbarkeits-Scope vorbeigeht: Er joint nicht auf die
 		// Mitgliedschaft — sonst faende er das Geloeschte nie wieder — und filtert
@@ -233,6 +234,11 @@ final class ReadPathRegistry {
 		// nur das eigene. Gerade deshalb gehoert er in die Matrix — was hier
 		// durchscheint, scheint auf der Startseite durch.
 		'overview#index',
+		// Mobile Schnittstelle: Suche, Ungelesen-Zähler und Anhang-Download laufen durch
+		// dieselbe Sichtbarkeitsregel; die Erwartungen stehen in der Matrix.
+		'search#index',
+		'unread#index',
+		'attachment#download',
 		'ticket#index',
 		'ticket#show',
 		'ticket#history',
