@@ -19,6 +19,7 @@ use OCA\Projektwerk\Service\TaskPager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 
@@ -61,25 +62,15 @@ class TaskController extends Controller {
 	 * Beide Abschnitte plus die Boards als Herkunftszeile.
 	 *
 	 * Die Schritte kommen über `findForTickets()` aus der **gefilterten**
-	 * Ticketmenge — Kinder werden nie eigenständig abgefragt (§5.8). Danach
-	 * bleiben nur die eigenen offenen übrig; das ist eine Anzeigefrage, keine
-	 * Sichtbarkeitsfrage, und darf deshalb in PHP passieren.
+	 * Ticketmenge — Kinder werden nie eigenständig abgefragt (§5.8). Die Boards
+	 * liefert `findAllForUser()`, ein bestehender und registrierter Lesepfad.
 	 *
-	 * Die Boards liefert `findAllForUser()`, ein bestehender und registrierter
-	 * Lesepfad. Ein eigener Weg zu denselben Daten wäre der, gegen den die
-	 * ganze Bauform gerichtet ist.
-	 */
-	/**
-	 * Ohne Parameter wie bisher (die Weboberfläche). Die mobile App fragt mit
-	 * `limit`/`offset` seitenweise, mit `boardId` für ein Board und mit
-	 * `includeClosed` auch nach Geschlossenem.
-	 *
-	 * **Blättern und Filtern kommen nach der Sichtbarkeit**, nicht in die Abfrage:
-	 * Die Regel bleibt an einer Stelle, und `page.total` nennt nur, was diese
-	 * Person ohnehin sehen darf. Die Schritte einer Seite gehören immer zu den
-	 * Vorgängen derselben Seite.
+	 * Ohne Parameter wie bisher; die mobile App blättert mit `limit`/`offset`,
+	 * filtert mit `boardId` und fragt mit `includeClosed` auch nach Geschlossenem.
+	 * Blättern und Filtern kommen nach der Sichtbarkeit, nicht in die Abfrage.
 	 */
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 1200, period: 3600)]
 	public function index(?int $limit = null, int $offset = 0, ?int $boardId = null, bool $includeClosed = false): JSONResponse {
 		if ($this->userId === null) {
 			return new JSONResponse([], Http::STATUS_UNAUTHORIZED);

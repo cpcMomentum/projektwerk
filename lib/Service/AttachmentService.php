@@ -73,6 +73,7 @@ class AttachmentService {
 		private TicketLogService $log,
 		private IDBConnection $db,
 		private IL10N $l10n,
+		private DownloadGuard $downloadGuard,
 	) {
 	}
 
@@ -237,7 +238,8 @@ class AttachmentService {
 	 *
 	 * Erst die Sichtbarkeit des Vorgangs ({@see findVisibleAttachment()}, dieselbe
 	 * gefilterte Ticketmenge wie überall), dann der Dateizugriff **dieser Person**
-	 * im eigenen Dateibaum. Eine Freigabe an den Ordner reicht nicht, wenn der
+	 * im eigenen Dateibaum, einschliesslich „Nur Ansicht / Download verbergen".
+	 * Eine Freigabe an den Ordner reicht nicht, wenn der
 	 * Vorgang verborgen ist, und ein sichtbarer Vorgang reicht nicht, wenn die
 	 * Person die Datei in Nextcloud nicht erreicht.
 	 *
@@ -248,7 +250,10 @@ class AttachmentService {
 		$attachment = $this->findVisibleAttachment($viewer, $attachmentId);
 
 		try {
-			return $this->folders->resolveFile($viewer->userId, (int)$attachment->getFileId());
+			$file = $this->folders->resolveFile($viewer->userId, (int)$attachment->getFileId());
+			$this->downloadGuard->assertAllowed($viewer->userId, $file);
+
+			return $file;
 		} catch (NoUserException) {
 			// OCP nennt keine eigene Klasse dafuer (IRootFolder::getUserFolder wirft diese): ein Konto ohne Dateibaum ist kein Serverfehler.
 			throw new NotPermittedException($this->l10n->t('Diese Datei ist nicht erreichbar.'));

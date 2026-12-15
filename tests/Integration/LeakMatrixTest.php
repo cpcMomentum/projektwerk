@@ -2425,6 +2425,23 @@ class LeakMatrixTest extends IntegrationTestCase {
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->searchController(self::ANNA)->index('  ')->getStatus());
 	}
 
+	public function testSearchEndpointNarrowsByClosedStateAndProjectButNeverWidens(): void {
+		foreach ([self::ANNA, self::BERT, self::CARLA] as $userId) {
+			$all = array_column($this->searchController($userId)->index('/', null, null, true, 100, 0)->getData()['tickets'], 'id');
+			$open = array_column($this->searchController($userId)->index('/', null, null, false, 100, 0)->getData()['tickets'], 'id');
+			$this->assertSame([], array_values(array_diff($open, $all)), $userId . ': offen ist Teilmenge');
+			$this->assertLessThan(count($all), count($open), $userId . ': Geschlossenes fällt weg');
+
+			foreach ([$this->fixture->projectId, $this->fixture->otherProjectId] as $projectId) {
+				$inProject = array_column($this->searchController($userId)->index('/', null, $projectId, true, 100, 0)->getData()['tickets'], 'id');
+				$this->assertSame([], array_values(array_diff($inProject, $all)), $userId . ': Projektfilter erweitert nie');
+			}
+		}
+
+		$foreign = $this->searchController(self::ANNA)->index('/', null, $this->fixture->otherProjectId, true, 100, 0)->getData()['tickets'];
+		$this->assertSame([], $foreign, 'Anna sieht im fremden Projekt nichts');
+	}
+
 	/**
 	 * Der Zähler „ungelesen": zählt nur Offenes, nur Fremdes, nur Sichtbares —
 	 * und je Board getrennt.

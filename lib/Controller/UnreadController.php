@@ -15,6 +15,7 @@ use OCA\Projektwerk\Service\TicketReadModel;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 
@@ -37,6 +38,7 @@ class UnreadController extends Controller {
 	}
 
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 600, period: 3600)]
 	public function index(): JSONResponse {
 		if ($this->userId === null) {
 			return new JSONResponse([], Http::STATUS_UNAUTHORIZED);

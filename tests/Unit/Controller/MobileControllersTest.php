@@ -52,4 +52,19 @@ class MobileControllersTest extends TestCase {
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->index('   ')->getStatus());
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->index(str_repeat('a', SearchController::MAX_QUERY_LENGTH + 1))->getStatus());
 	}
+
+	public function testASearchTermThatIsNotTextIsRefusedNotCrashed(): void {
+		$controller = new SearchController($this->createStub(IRequest::class), $this->createStub(TicketSearchService::class), $this->createStub(BoardAccess::class), 'anna');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->index(['a'])->getStatus());
+	}
+
+	public function testActiveContentIsSentAsPlainBytes(): void {
+		$contentType = new \ReflectionMethod(AttachmentController::class, 'contentType');
+
+		foreach (['text/html' => 'application/octet-stream', 'text/html; charset=utf-8' => 'application/octet-stream', 'IMAGE/SVG+XML' => 'application/octet-stream', 'application/xml' => 'application/octet-stream', '' => 'application/octet-stream', 'application/pdf' => 'application/pdf', 'image/png' => 'image/png'] as $in => $out) {
+			$this->assertSame($out, $contentType->invoke(null, $in), $in);
+		}
+		$this->assertSame('application/octet-stream', $contentType->invoke(null, null));
+	}
 }

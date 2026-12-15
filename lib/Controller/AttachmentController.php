@@ -41,11 +41,8 @@ use OCP\Lock\LockedException;
  * {@see CommentController}: Die Anhaenge kommen ueber `ticket#show` mit, aus
  * derselben gefilterten Ticketmenge (§5.8).
  *
- * **Der Downloadweg {@see download()} ist fuer die mobile App** (docs/mobile-api.md),
- * die — anders als der Browser — keine Nextcloud-Dateiansicht hat. Er ist kein
- * zweiter Ort fuer die Regel: Er laeuft durch dieselbe gefilterte Ticketmenge
- * und danach durch den Dateizugriff der Person ({@see AttachmentService::fileFor()}).
- * Faellt eine der beiden Pruefungen, antwortet er 404, ohne zu sagen welche.
+ * {@see download()} dient der mobilen App (docs/mobile-api.md): gefilterte
+ * Ticketmenge, dann Dateizugriff der Person; scheitert eines, 404 ohne Grund.
  *
  * **Ratenbegrenzung am Anhaengen.** Niedriger als bei den Kommentaren: Ein
  * Anhang kostet Platz, nicht nur eine Zeile, und die Kundenseite hat den
@@ -153,25 +150,28 @@ class AttachmentController extends Controller {
 
 		$name = $file->getName();
 		$response = new StreamResponse($stream);
-		$response->addHeader('Content-Type', $file->getMimeType() ?: 'application/octet-stream');
+		$response->addHeader('Content-Type', self::contentType($file->getMimeType()));
 		$response->addHeader('Content-Length', (string)$file->getSize());
 		$response->addHeader('Content-Disposition', self::disposition($name));
 		$response->addHeader('X-Content-Type-Options', 'nosniff');
 		$response->addHeader('Cache-Control', 'private, no-store');
+		$response->addHeader('Content-Security-Policy', "default-src 'none'; sandbox");
 
 		return $response;
 	}
 
-	/**
-	 * `attachment` mit ASCII-Rueckfall und UTF-8-Name (RFC 6266 / 8187).
-	 *
-	 * Steuerzeichen fliegen raus, Anfuehrungszeichen und Backslash werden
-	 * maskiert, alles ausserhalb ASCII wird im Rueckfall zu `_`: Ein Dateiname
-	 * ist Fremdtext und darf den Header weder verlassen noch erweitern.
-	 */
+	private static function contentType(?string $mime): string {
+		$mime = strtolower(trim((string)$mime));
+
+		return $mime === '' || preg_match('#^(text/html|application/xhtml\+xml|image/svg\+xml|text/xml|application/xml)#', $mime) === 1
+			? 'application/octet-stream'
+			: $mime;
+	}
+
+	// Dateiname ist Fremdtext: Steuerzeichen raus, Anfuehrungszeichen maskiert, ASCII-Rueckfall plus UTF-8-Name (RFC 6266/8187).
 	private static function disposition(string $name): string {
 		$clean = (string)preg_replace('/[\x00-\x1F\x7F]/', '', $name);
-		$ascii = (string)preg_replace('/[^\x20-\x7E]/u', '_', $clean);
+		$ascii = (string)preg_replace('/[^\x20-\x7E]/', '_', $clean);
 
 		return sprintf('attachment; filename="%s"; filename*=UTF-8\'\'%s', addcslashes($ascii, '"\\'), rawurlencode($clean));
 	}

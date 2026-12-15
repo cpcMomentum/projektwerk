@@ -23,9 +23,11 @@ field names are camelCase, timestamps are ISO 8601 with offset.
 - On sign-out, revoke the app password (`DELETE /ocs/v2.php/core/apppassword`).
 - A guest account (customer account of the Guests app) can create an app
   password and use every route below, provided the instance has put
-  `projektwerk` on the Guests app whitelist. Without that, every route answers
-  `500` with an HTML page; a client treats a non-JSON answer as "app not enabled
-  for guests".
+  `projektwerk` on the Guests app whitelist. Without that, every route answered
+  `500` with an HTML page in the test setup (Guests 4.10.1); a client treats a
+  non-JSON answer as "app not enabled for guests". Nextcloud also accepts the
+  account password over Basic auth; the app password is the rule for the app,
+  not a server restriction.
 
 ## Capabilities
 
@@ -42,9 +44,12 @@ field names are camelCase, timestamps are ISO 8601 with offset.
 ```
 
 A client treats a missing key as allowed and a present `false` as not offered.
-`mobile.enabled: false` is the server switching the mobile app off for this
-account; the client shows that state instead of data. `account` is absent when
-the request has no session.
+`mobile.enabled` is reserved for a server-side switch; in contract version 1 it
+is always `true`. A client still reads it, so that a later `false` shows a
+"not available for this account" state instead of data. A request without a
+session gets no `projektwerk` key at all (the capabilities are for signed-in
+accounts only); `account` is absent in the defensive case that a session user
+is missing.
 
 ## Routes
 
@@ -125,10 +130,12 @@ display time, so a ticket that became hidden disappears from the bell.
 
 `GET .../attachments/{attachmentId}/download` streams the file. The server
 checks that the ticket is visible and then that the person's own Nextcloud file
-tree reaches the file; if either fails, or the file is gone, the answer is `404`
-without saying which. The response is always `Content-Disposition: attachment`
-with `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`, the
-file's `Content-Type` and `Content-Length`. `409` means the file is locked, retry
+tree reaches the file and that no share attribute ("view only", "hide
+download") forbids the download; if any of these fails, or the file is gone,
+the answer is `404` without saying which. The response is always `Content-Disposition: attachment`
+with `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`, a
+sandboxing `Content-Security-Policy`, and `Content-Length`. `Content-Type` is the
+file's, except HTML, SVG and XML files, which are sent as `application/octet-stream`. `409` means the file is locked, retry
 shortly. Attachment ids come from the ticket's `attachments`; `missing: true`
 there means the file no longer exists.
 

@@ -61,7 +61,7 @@ class CapabilitiesTest extends TestCase {
 		}
 	}
 
-	public function testTheMobileGateIsOpenByDefault(): void {
+	public function testTheMobileGateIsAlwaysOpenInContractVersionOne(): void {
 		$this->assertTrue($this->capabilities()->getCapabilities()['projektwerk']['mobile']['enabled']);
 	}
 

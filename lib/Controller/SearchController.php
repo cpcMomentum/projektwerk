@@ -17,6 +17,7 @@ use OCA\Projektwerk\Service\TicketSearchService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 
@@ -43,8 +44,9 @@ class SearchController extends Controller {
 	}
 
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 600, period: 3600)]
 	public function index(
-		string $q = '',
+		mixed $q = '',
 		?int $boardId = null,
 		?int $projectId = null,
 		bool $includeClosed = true,
@@ -55,7 +57,7 @@ class SearchController extends Controller {
 			return new JSONResponse([], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$query = trim($q);
+		$query = is_string($q) ? trim($q) : '';
 		if ($query === '' || mb_strlen($query) > self::MAX_QUERY_LENGTH) {
 			return new JSONResponse(['error' => 'q must be 1 to ' . self::MAX_QUERY_LENGTH . ' characters.'], Http::STATUS_BAD_REQUEST);
 		}

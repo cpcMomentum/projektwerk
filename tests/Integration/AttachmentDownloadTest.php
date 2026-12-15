@@ -63,6 +63,7 @@ class AttachmentDownloadTest extends IntegrationTestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
+		Server::get(\OCP\IUserSession::class)->setUser(null);
 		$suffix = bin2hex(random_bytes(4));
 		$this->owner = 'pwdl-o-' . $suffix;
 		$this->customer = 'pwdl-k-' . $suffix;
@@ -117,6 +118,7 @@ class AttachmentDownloadTest extends IntegrationTestCase {
 	}
 
 	protected function tearDown(): void {
+		Server::get(\OCP\IUserSession::class)->setUser(null);
 		$users = Server::get(IUserManager::class);
 		foreach ([$this->owner, $this->customer, $this->stranger] as $uid) {
 			$users->get($uid)?->delete();
@@ -139,7 +141,7 @@ class AttachmentDownloadTest extends IntegrationTestCase {
 		$this->assertStringStartsWith('attachment;', $headers['Content-Disposition']);
 		$this->assertStringContainsString("filename*=UTF-8''" . rawurlencode('Angebot "final" ä.pdf'), $headers['Content-Disposition']);
 		$this->assertStringNotContainsString("\n", $headers['Content-Disposition']);
-		$this->assertStringContainsString('filename="Angebot \"final\" _.pdf"', $headers['Content-Disposition']);
+		$this->assertStringContainsString('filename="Angebot \"final\" __.pdf"', $headers['Content-Disposition']);
 		$this->assertSame('nosniff', $headers['X-Content-Type-Options']);
 		$this->assertSame('12', $headers['Content-Length']);
 		$this->assertStringContainsString('no-store', $headers['Cache-Control']);
@@ -163,6 +165,23 @@ class AttachmentDownloadTest extends IntegrationTestCase {
 		$this->assertSame(Http::STATUS_NOT_FOUND, $this->download($this->owner, $this->publicAttachmentId, $this->boardId + 1000)->getStatus());
 	}
 
+	public function testAViewOnlyShareDoesNotBecomeADownloadThroughTheTicket(): void {
+		$manager = Server::get(IManager::class);
+		$share = $manager->newShare();
+		$share->setNode($this->home->get('Austausch'))
+			->setShareType(IShare::TYPE_USER)
+			->setSharedWith($this->stranger)
+			->setSharedBy($this->owner)
+			->setPermissions(Constants::PERMISSION_READ);
+		$attributes = $share->newAttributes();
+		$attributes->setAttribute('permissions', 'download', false);
+		$share->setAttributes($attributes);
+		$manager->createShare($share);
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->download($this->stranger, $this->publicAttachmentId)->getStatus());
+		$this->assertSame('PUBLIC-BYTES', $this->body($this->download($this->customer, $this->publicAttachmentId)));
+	}
+
 	public function testAMovedFileIsStillFoundByItsFileId(): void {
 		$this->home->get('Austausch/Angebot "final" ä.pdf')->move($this->home->getPath() . '/Intern/Umbenannt.pdf');
 
@@ -175,7 +194,33 @@ class AttachmentDownloadTest extends IntegrationTestCase {
 		$this->assertSame(Http::STATUS_NOT_FOUND, $this->download($this->owner, $this->publicAttachmentId)->getStatus());
 	}
 
+	public function testALockedFileAnswersConflictAndAnUnreadableOneNotFound(): void {
+		$locked = $this->createStub(AttachmentService::class);
+		$locked->method('fileFor')->willThrowException(new \OCP\Lock\LockedException('x'));
+		$this->assertSame(Http::STATUS_CONFLICT, $this->downloadVia($locked)->getStatus());
+
+		$file = $this->createStub(\OCP\Files\File::class);
+		$file->method('fopen')->willReturn(false);
+		$unreadable = $this->createStub(AttachmentService::class);
+		$unreadable->method('fileFor')->willReturn($file);
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->downloadVia($unreadable)->getStatus());
+	}
+
+	private function downloadVia(AttachmentService $service): Response {
+		$controller = new AttachmentController(
+			$this->createStub(IRequest::class),
+			$service,
+			Server::get(BoardAccess::class),
+			Server::get(IdempotencyService::class),
+			$this->owner,
+			Server::get(IFactory::class)->get('projektwerk'),
+		);
+
+		return $controller->download($this->boardId, $this->publicAttachmentId);
+	}
+
 	private function download(string $userId, int $attachmentId, ?int $boardId = null): Response {
+		Server::get(\OCP\IUserSession::class)->setUser(Server::get(IUserManager::class)->get($userId));
 		$controller = new AttachmentController(
 			$this->createStub(IRequest::class),
 			Server::get(AttachmentService::class),
