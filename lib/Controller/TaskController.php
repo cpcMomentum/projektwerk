@@ -15,6 +15,7 @@ use OCA\Projektwerk\Db\StepMapper;
 use OCA\Projektwerk\Db\TaskFilter;
 use OCA\Projektwerk\Db\Ticket;
 use OCA\Projektwerk\Db\TicketMapper;
+use OCA\Projektwerk\Service\TaskPager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -68,29 +69,54 @@ class TaskController extends Controller {
 	 * Lesepfad. Ein eigener Weg zu denselben Daten wäre der, gegen den die
 	 * ganze Bauform gerichtet ist.
 	 */
+	/**
+	 * Ohne Parameter wie bisher (die Weboberfläche). Die mobile App fragt mit
+	 * `limit`/`offset` seitenweise, mit `boardId` für ein Board und mit
+	 * `includeClosed` auch nach Geschlossenem.
+	 *
+	 * **Blättern und Filtern kommen nach der Sichtbarkeit**, nicht in die Abfrage:
+	 * Die Regel bleibt an einer Stelle, und `page.total` nennt nur, was diese
+	 * Person ohnehin sehen darf. Die Schritte einer Seite gehören immer zu den
+	 * Vorgängen derselben Seite.
+	 */
 	#[NoAdminRequired]
-	public function index(): JSONResponse {
+	public function index(?int $limit = null, int $offset = 0, ?int $boardId = null, bool $includeClosed = false): JSONResponse {
 		if ($this->userId === null) {
 			return new JSONResponse([], Http::STATUS_UNAUTHORIZED);
 		}
 
-		// §5.3: Geschlossene Vorgänge verschwinden aus „Meine Aufgaben".
-		$filter = TaskFilter::openOnly();
+		// §5.3: Geschlossene Vorgänge verschwinden aus „Meine Aufgaben" — es sei denn, man fragt danach.
+		$filter = $includeClosed ? TaskFilter::withClosed() : TaskFilter::openOnly();
 
-		$withMySteps = $this->tickets->findVisibleWithMyOpenSteps($this->userId, $filter);
-		$mine = $this->tickets->findVisibleAcrossBoards($this->userId, $filter);
+		$withMySteps = $this->onBoard($this->tickets->findVisibleWithMyOpenSteps($this->userId, $filter), $boardId);
+		$mine = $this->onBoard($this->tickets->findVisibleAcrossBoards($this->userId, $filter), $boardId);
+		$stepPage = TaskPager::slice($withMySteps, $limit, $offset);
+		$minePage = TaskPager::slice($mine, $limit, $offset);
 
 		return new JSONResponse([
 			// Abschnitt 1: die Vorgänge, an denen mir etwas offen zugewiesen
 			// ist — mit genau diesen Schritten.
-			'stepTickets' => $withMySteps,
-			'steps' => $this->myOpenSteps($withMySteps),
+			'stepTickets' => $stepPage['items'],
+			'steps' => $this->myOpenSteps($stepPage['items']),
 			// Abschnitt 2: verantwortlich oder mitarbeitend.
-			'tickets' => $mine,
+			'tickets' => $minePage['items'],
 			// Die Herkunftszeile. Ein Board kann in beiden Abschnitten
 			// vorkommen und wird deshalb einmal geliefert, nicht je Vorgang.
 			'boards' => $this->boardLine(),
+			'page' => ['stepTickets' => $stepPage['page'], 'tickets' => $minePage['page']],
 		]);
+	}
+
+	/**
+	 * @param Ticket[] $tickets die bereits gefilterte Menge
+	 * @return Ticket[]
+	 */
+	private function onBoard(array $tickets, ?int $boardId): array {
+		if ($boardId === null) {
+			return $tickets;
+		}
+
+		return array_values(array_filter($tickets, static fn (Ticket $ticket): bool => (int)$ticket->getBoardId() === $boardId));
 	}
 
 	/**

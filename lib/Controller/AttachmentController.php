@@ -24,7 +24,10 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\AppFramework\Http\Response;
+use OCP\AppFramework\Http\StreamResponse;
 use OCP\Files\InvalidPathException;
+use OCP\Files\NotFoundException;
 use OCP\Files\NotEnoughSpaceException;
 use OCP\Files\NotPermittedException;
 use OCP\IL10N;
@@ -34,12 +37,15 @@ use OCP\Lock\LockedException;
 /**
  * Anhaenge anhaengen und wieder loesen.
  *
- * **Kein Lesepfad**, wie beim {@see StepController} und beim
+ * **Kein Listenpfad**, wie beim {@see StepController} und beim
  * {@see CommentController}: Die Anhaenge kommen ueber `ticket#show` mit, aus
- * derselben gefilterten Ticketmenge (§5.8). Und **kein Auslieferungspfad**: Die
- * Datei holt der Browser bei Nextcloud, nicht bei uns. Ein eigener Downloadweg
- * waere ein zweiter Ort, an dem der Dateizugriff stimmen muesste — bei einer
- * App, deren ganze Zusage darauf beruht, dass es einen gibt.
+ * derselben gefilterten Ticketmenge (§5.8).
+ *
+ * **Der Downloadweg {@see download()} ist fuer die mobile App** (docs/mobile-api.md),
+ * die — anders als der Browser — keine Nextcloud-Dateiansicht hat. Er ist kein
+ * zweiter Ort fuer die Regel: Er laeuft durch dieselbe gefilterte Ticketmenge
+ * und danach durch den Dateizugriff der Person ({@see AttachmentService::fileFor()}).
+ * Faellt eine der beiden Pruefungen, antwortet er 404, ohne zu sagen welche.
  *
  * **Ratenbegrenzung am Anhaengen.** Niedriger als bei den Kommentaren: Ein
  * Anhang kostet Platz, nicht nur eine Zeile, und die Kundenseite hat den
@@ -108,6 +114,66 @@ class AttachmentController extends Controller {
 				fclose($strom);
 			}
 		}
+	}
+
+	/**
+	 * Die Datei ausliefern — immer als Download, nie zur Anzeige im Browser.
+	 *
+	 * **`attachment` und `nosniff`:** Die Datei stammt von Dritten, bis hin zu
+	 * HTML oder SVG, und kaeme von der Ursprungsadresse der Nextcloud. Ohne
+	 * beides wuerde ein Browser sie dort ausfuehren.
+	 *
+	 * **404 fuer alles Nicht-Erreichbare** — verborgener Vorgang, unbekannter
+	 * Anhang, fehlende oder nicht freigegebene Datei: Die Antwort darf nicht
+	 * verraten, welcher Fall vorliegt.
+	 */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: 600, period: 3600)]
+	public function download(int $boardId, int $attachmentId): Response {
+		if ($this->userId === null) {
+			return new JSONResponse([], Http::STATUS_UNAUTHORIZED);
+		}
+
+		try {
+			$viewer = $this->access->contextFor($this->userId, $boardId);
+			$file = $this->service->fileFor($viewer, $attachmentId);
+			$stream = $file->fopen('rb');
+		} catch (NotAMemberException|DoesNotExistException|NotPermittedException|NotFoundException) {
+			return new JSONResponse([], Http::STATUS_NOT_FOUND);
+		} catch (LockedException) {
+			return new JSONResponse(
+				['error' => $this->l10n->t('Die Datei ist gerade in Bearbeitung. Bitte in einem Moment erneut versuchen.')],
+				Http::STATUS_CONFLICT,
+			);
+		}
+
+		if (!is_resource($stream)) {
+			return new JSONResponse([], Http::STATUS_NOT_FOUND);
+		}
+
+		$name = $file->getName();
+		$response = new StreamResponse($stream);
+		$response->addHeader('Content-Type', $file->getMimeType() ?: 'application/octet-stream');
+		$response->addHeader('Content-Length', (string)$file->getSize());
+		$response->addHeader('Content-Disposition', self::disposition($name));
+		$response->addHeader('X-Content-Type-Options', 'nosniff');
+		$response->addHeader('Cache-Control', 'private, no-store');
+
+		return $response;
+	}
+
+	/**
+	 * `attachment` mit ASCII-Rueckfall und UTF-8-Name (RFC 6266 / 8187).
+	 *
+	 * Steuerzeichen fliegen raus, Anfuehrungszeichen und Backslash werden
+	 * maskiert, alles ausserhalb ASCII wird im Rueckfall zu `_`: Ein Dateiname
+	 * ist Fremdtext und darf den Header weder verlassen noch erweitern.
+	 */
+	private static function disposition(string $name): string {
+		$clean = (string)preg_replace('/[\x00-\x1F\x7F]/', '', $name);
+		$ascii = (string)preg_replace('/[^\x20-\x7E]/u', '_', $clean);
+
+		return sprintf('attachment; filename="%s"; filename*=UTF-8\'\'%s', addcslashes($ascii, '"\\'), rawurlencode($clean));
 	}
 
 	/**

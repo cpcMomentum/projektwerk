@@ -67,6 +67,35 @@ class TicketReadModel {
 		return $this->indexOf($userId, $tickets);
 	}
 
+	/**
+	 * Wie viele offene Vorgänge „neu oder seit deinem Blick geändert" sind, je Board.
+	 *
+	 * Dieselbe Menge und dieselbe Regel wie der Punkt an der Karte ({@see changedSince()}),
+	 * nur gezählt: Archiviertes und Geschlossenes bleibt wie im Überblick draußen.
+	 *
+	 * @param int[] $activeBoardIds
+	 * @return array<int, int> boardId => Anzahl, nur Boards mit mindestens einem
+	 */
+	public function unreadByBoard(string $userId, array $activeBoardIds): array {
+		$active = array_flip($activeBoardIds);
+		$tickets = array_values(array_filter(
+			$this->tickets->findVisibleAcrossBoardsAll($userId, TaskFilter::openOnly()),
+			static fn (Ticket $ticket): bool => $ticket->getArchivedAt() === null && isset($active[(int)$ticket->getBoardId()]),
+		));
+		$ids = array_map(static fn (Ticket $ticket): int => (int)$ticket->getId(), $tickets);
+
+		$changed = $this->changedSince($userId, $tickets, $ids);
+		$byBoard = [];
+		foreach ($tickets as $ticket) {
+			if (isset($changed[(int)$ticket->getId()])) {
+				$byBoard[(int)$ticket->getBoardId()] = ($byBoard[(int)$ticket->getBoardId()] ?? 0) + 1;
+			}
+		}
+		ksort($byBoard);
+
+		return $byBoard;
+	}
+
 	/** @param Ticket[] $tickets bereits gefiltert */
 	private function indexOf(string $userId, array $tickets): array {
 		$ids = array_map(static fn (Ticket $ticket): int => (int)$ticket->getId(), $tickets);

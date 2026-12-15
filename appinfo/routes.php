@@ -27,6 +27,11 @@ return [
 		// Der Einstieg (#76). Wie `task#index` ohne Board im Pfad — die Ansicht
 		// gehoert zu allen Projekten, nicht zu einem.
 		['name' => 'overview#index', 'url' => '/api/v1/overview', 'verb' => 'GET'],
+		// Mobile Schnittstelle (docs/mobile-api.md): Suche, Ungelesen-Zähler und
+		// Anhang-Download. Alle drei laufen durch die Sichtbarkeitsregel und
+		// stehen in der Leak-Matrix.
+		['name' => 'search#index', 'url' => '/api/v1/search', 'verb' => 'GET'],
+		['name' => 'unread#index', 'url' => '/api/v1/unread', 'verb' => 'GET'],
 
 		['name' => 'ticket#index', 'url' => '/api/v1/boards/{boardId}/tickets', 'verb' => 'GET'],
 		['name' => 'ticket#show', 'url' => '/api/v1/boards/{boardId}/tickets/{ticketId}', 'verb' => 'GET'],
@@ -80,13 +85,14 @@ return [
 		// ohne.
 		['name' => 'comment#destroy', 'url' => '/api/v1/boards/{boardId}/comments/{commentId}', 'verb' => 'DELETE'],
 
-		// Anhaenge. Zwei Schreibwege und **kein Leseweg**: Die Liste kommt ueber
-		// ticket#show mit, und die Datei selbst holt der Browser bei Nextcloud.
-		// Ein eigener Downloadweg waere ein zweiter Ort, an dem der
-		// Dateizugriff stimmen muesste.
+		// Anhaenge. Zwei Schreibwege; die Liste kommt ueber ticket#show mit. Die
+		// Datei holt der Browser bei Nextcloud, die mobile App ueber den
+		// Downloadweg: Er prueft die Sichtbarkeit des Vorgangs und danach den
+		// Dateizugriff der Person, beides, nie eines von beiden.
 		['name' => 'attachment#create', 'url' => '/api/v1/boards/{boardId}/tickets/{ticketId}/attachments', 'verb' => 'POST'],
 		// „destroy" loest die Verknuepfung — die Datei bleibt liegen, die App
 		// loescht nie (§5.18).
+		['name' => 'attachment#download', 'url' => '/api/v1/boards/{boardId}/attachments/{attachmentId}/download', 'verb' => 'GET'],
 		['name' => 'attachment#destroy', 'url' => '/api/v1/boards/{boardId}/attachments/{attachmentId}', 'verb' => 'DELETE'],
 		['name' => 'fileLink#create', 'url' => '/api/v1/boards/{boardId}/tickets/{ticketId}/links', 'verb' => 'POST'],
 		['name' => 'fileLink#destroy', 'url' => '/api/v1/boards/{boardId}/links/{linkId}', 'verb' => 'DELETE'],

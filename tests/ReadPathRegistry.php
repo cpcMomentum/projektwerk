@@ -233,6 +233,11 @@ final class ReadPathRegistry {
 		// nur das eigene. Gerade deshalb gehoert er in die Matrix — was hier
 		// durchscheint, scheint auf der Startseite durch.
 		'overview#index',
+		// Mobile Schnittstelle: Suche, Ungelesen-Zähler und Anhang-Download laufen durch
+		// dieselbe Sichtbarkeitsregel; die Erwartungen stehen in der Matrix.
+		'search#index',
+		'unread#index',
+		'attachment#download',
 		'ticket#index',
 		'ticket#show',
 		'ticket#history',

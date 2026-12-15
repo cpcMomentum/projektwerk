@@ -6,6 +6,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+- **Schnittstelle für eine mobile App** (`docs/mobile-api.md`): dokumentierter Vertrag der genutzten Routen,
+  Fähigkeiten unter `projektwerk` in den Nextcloud-Capabilities, Seiten und Filter an „Meine Aufgaben"
+  (`limit`, `offset`, `boardId`, `includeClosed`), eine Suche (`GET /api/v1/search`), ein Zähler für Ungelesenes
+  (`GET /api/v1/unread`) und ein Download für Anhänge. Der Download prüft erst die Sichtbarkeit des Vorgangs und
+  dann den Dateizugriff der Person; ohne `limit` antworten die bestehenden Routen wie bisher.
+
 ### Changed
 - Wartung: nc-app-tooling 1.31.0, MCP-Kern auf Kit 1.31.0.
 - Wartung: nc-app-tooling 1.30.0, MCP-Kern auf Kit 1.30.0 (Werkzeug-Schemas können Listen mit `items`, `minItems`, `maxItems` beschreiben)
