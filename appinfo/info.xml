@@ -114,6 +114,7 @@ Für die Lizenzprüfung gehen nur der WerkPlus-Schlüssel, eine aus der Nextclou
 		<command>OCA\Projektwerk\Command\AttachmentsRelocate</command>
 		<command>OCA\Projektwerk\Command\AttachmentsVerify</command>
 		<command>OCA\Projektwerk\Command\ProjectSetManager</command>
+		<command>OCA\Projektwerk\Command\SeatReset</command>
 	</commands>
 
     <navigations>

@@ -208,6 +208,10 @@ return [
 		['name' => 'license#trial', 'url' => '/api/v1/admin/license/trial', 'verb' => 'POST'],
 		['name' => 'license#refresh', 'url' => '/api/v1/admin/license/refresh', 'verb' => 'POST'],
 		['name' => 'license#destroy', 'url' => '/api/v1/admin/license', 'verb' => 'DELETE'],
+		// Handy-Freigabe je Person (store-entitlement-v1), fuer jede angemeldete Person; die Admin-Routen oben bleiben admin-only.
+		['name' => 'mobileLicense#status', 'url' => '/api/v1/license/status', 'verb' => 'GET'],
+		['name' => 'mobileLicense#binding', 'url' => '/api/v1/license/store/binding', 'verb' => 'POST'],
+		['name' => 'mobileLicense#refresh', 'url' => '/api/v1/license/store/refresh', 'verb' => 'POST'],
 
 		// MCP-Endpunkt fuer KI-Werkzeuge, Bearer-Token statt Sitzung. Keine OCS-Route:
 		// MCP-Clients senden kein `OCS-APIRequest` und bekaemen 412.

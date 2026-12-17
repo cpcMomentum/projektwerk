@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace OCA\Projektwerk\AppInfo;
 
 use OCA\Projektwerk\Capabilities;
+use OCA\Projektwerk\License\ProjektwerkSeat;
+use OCA\Projektwerk\License\Seat\SeatService;
 use OCA\Projektwerk\Listener\LoadReferenceWidgetListener;
 use OCA\Projektwerk\Listener\UserCreatedListener;
 use OCA\Projektwerk\Listener\UserDeletedListener;
@@ -57,6 +59,7 @@ class Application extends App implements IBootstrap {
 		$context->registerServiceAlias(TokenValidator::class, OidcTokenValidator::class);
 
 		$context->registerCapability(Capabilities::class);
+		$context->registerService(SeatService::class, ProjektwerkSeat::create(...));
 		$context->registerMiddleware(ArchiveMiddleware::class);
 
 		// Die Glocke. Der Notifier loest **erst beim Anzeigen** auf — gespeichert

@@ -313,6 +313,8 @@ final class ReadPathRegistry {
 		'mcpKey#index' => 'Liefert nur die eigenen App-Schlüssel der Person (ohne Hash) und Instanz-Schalter, '
 			. 'keine Board-/Vorgangsdaten.',
 		'license#show' => 'Lizenzstand der Instanz (admin-only), keine Board-/Vorgangsdaten.',
+		'mobileLicense#status' => 'Liefert nur den eigenen Handy-Freigabestand der angemeldeten Person (Zustand, Ablauf), '
+			. 'kein userId im Pfad, keine Board-/Vorgangsdaten.',
 		// Das „Was ist neu?"-Fenster (#315) liest allein die ausgelieferte
 		// whatsnew.json und die Nutzer-Marke (`whatsnew_last_seen`). Kein Mapper,
 		// kein Board im Pfad, keine Rolle: Ein Leak-Vektor auf Vorgangsdaten
