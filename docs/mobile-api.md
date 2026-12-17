@@ -37,7 +37,7 @@ field names are camelCase, timestamps are ISO 8601 with offset.
 {
   "version": "0.9.0",
   "api": { "version": 1 },
-  "features": ["tasks.paging", "tasks.filter", "search", "attachments.download", "unread"],
+  "features": ["tasks.paging", "tasks.filter", "search", "attachments.download", "unread", "mobile_subscription"],
   "account": { "guest": false }
 }
 ```
@@ -62,6 +62,9 @@ Comments, steps and attachments follow their ticket.
 | GET | `/api/v1/tasks` | My tasks across all boards, paged (below) |
 | GET | `/api/v1/search` | Search tickets by title, description or number (below) |
 | GET | `/api/v1/unread` | Number of tickets that are new or changed since the person looked (below) |
+| GET | `/api/v1/license/status` | The person's own mobile release state (below) |
+| POST | `/api/v1/license/store/binding` | The person's seat binding for a store purchase (below) |
+| POST | `/api/v1/license/store/refresh` | Fetch the seat token, then answer like `status` (below) |
 | GET | `/api/v1/boards/{boardId}/tickets/{ticketId}` | Ticket with `comments`, `steps`, `attachments`, `links`, `collaborators`, `dependsOn`, `neededBy` |
 | POST | `/api/v1/boards/{boardId}/tickets/{ticketId}/read` | Mark the ticket as seen; `204` |
 | POST | `/api/v1/boards/{boardId}/tickets/{ticketId}/move` | Move to a column; body `version`, `targetColumnId`, optional `beforeId`/`afterId` |
@@ -130,6 +133,44 @@ The bell is Nextcloud's own: list with
 `GET /ocs/v2.php/apps/notifications/api/v2/notifications`, the length of the
 list is the count. Guests can read it too. The server resolves each entry at
 display time, so a ticket that became hidden disappears from the bell.
+
+### Mobile release (`mobile_subscription`)
+
+Open to every signed-in person, not only admins; the admin licence routes under
+`/api/v1/admin/license` are unchanged. A client that does not find the feature
+`mobile_subscription` talks to an older server app and shows "please update the
+server app".
+
+`GET /api/v1/license/status` answers `{ "mobile": { ... } }` from stored state
+only: it never calls the licence server and never answers with a server error.
+On an inner error `mobile` still comes with `state: "unreachable"`, `access:
+false`, `canPurchase: false`.
+
+```json
+{ "mobile": { "contract": 1, "access": true, "state": "trial", "via": "store", "until": "2026-12-30T10:00:00Z",
+              "billingIssue": false, "storeActive": true, "canPurchase": false, "refreshDue": false } }
+```
+
+`state` is one of `werkplus` (company licence), `store`, `trial`, `guest`,
+`none` (locked, purchase page) or `unreachable` (last confirmed state for at
+most 7 days, never a purchase page). `guest` is free and never offers a
+purchase; there is no `existing` state in ProjektWerk. `canPurchase` is true
+only for `none` and for `trial` through the Nextcloud.
+
+`POST /api/v1/license/store/binding` answers `{ "binding": "<uuid>" }`, asking
+the licence server every time. Guests get `403` `GUEST_NOT_ALLOWED`. Failures
+carry only `code`: `429` `RATE_LIMITED`, `409` `SEAT_MOVED`, `503` for the rest
+(`SEAT_STORE_UNREADABLE` when a stored value has a format this version does not
+know; `occ projektwerk:seat:reset <user>` starts that person again).
+
+`POST /api/v1/license/store/refresh` fetches the seat token first (waiting at
+most 5 seconds for the licence server) and then answers like `status`. If
+nothing was confirmed and the result would be `none`, it answers `unreachable`
+with `refreshDue: true` instead. Both POST routes are limited to 10 calls per
+person and minute.
+
+A seat belongs to one person, one Nextcloud and this app; it unlocks the mobile
+app and nothing in the browser.
 
 ### Attachment download
 
