@@ -24,10 +24,7 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 use Psr\Log\LoggerInterface;
 
-/**
- * Handy-Freigabe nach store-entitlement-v1: jede angemeldete Person fragt nach ihrem eigenen Stand.
- * Anders als LicenseController (nur Admins) traegt hier jede Methode #[NoAdminRequired].
- */
+/** Handy-Freigabe je Person; anders als LicenseController (nur Admins) traegt jede Methode #[NoAdminRequired]. */
 class MobileLicenseController extends Controller {
 
 	public function __construct(

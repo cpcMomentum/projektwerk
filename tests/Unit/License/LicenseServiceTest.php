@@ -1166,7 +1166,7 @@ class LicenseServiceTest extends TestCase {
 		));
 	}
 
-	public function testAFreeInstanceKeepsEveryBrowserFunctionLockedWhateverSeatsExist(): void {
+	public function testAFreeInstanceHasNoBrowserFunctionAndNoFeatures(): void {
 		$service = $this->service();
 
 		foreach (LicenseService::FLAGS as $flag) {

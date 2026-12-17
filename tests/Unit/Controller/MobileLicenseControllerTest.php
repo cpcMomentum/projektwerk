@@ -269,6 +269,16 @@ class MobileLicenseControllerTest extends TestCase {
 		$this->assertTrue($mobile['refreshDue']);
 	}
 
+	public function testARefreshThatThrowsNeverAnswersNoneWithAPurchase(): void {
+		$this->seat->method('refresh')->willThrowException(new \RuntimeException('boom'));
+		$this->seat->method('status')->willReturn(['state' => 'none', 'access' => false, 'canPurchase' => true, 'refreshDue' => false] + self::MOBILE);
+
+		$mobile = $this->controller()->refresh()->getData()['mobile'];
+
+		$this->assertSame('unreachable', $mobile['state']);
+		$this->assertFalse($mobile['canPurchase']);
+	}
+
 	public function testAnUnsettledRefreshKeepsEveryOtherAnswer(): void {
 		$this->seat->method('refresh')->willReturn(false);
 		$this->seat->method('status')->willReturn(self::MOBILE);
