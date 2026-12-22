@@ -6,6 +6,8 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.9.0] - unveröffentlicht
+
 ### Added
 - **Abo in der Handy-App**: Die Server-App unterstützt das Abo „WerkPlus für ProjektWerk“ der iPhone- und iPad-App. Mit
   einer WerkPlus-Lizenz, in der Testphase oder mit einem Gastkonto braucht niemand ein Abo, und im Browser ändert sich

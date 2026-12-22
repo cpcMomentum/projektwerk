@@ -1,4 +1,23 @@
 {
+	"0.9.0": [
+		{
+			"title": {
+				"de": "ProjektWerk auf iPhone und iPad",
+				"en": "ProjektWerk on iPhone and iPad"
+			},
+			"text": {
+				"de": "Der Server unterstützt jetzt die kommende App für iPhone und iPad: Aufgaben, Suche, Kommentare und Anhänge. Mit WerkPlus, in der Testphase oder mit einem Gastkonto braucht niemand ein Abo. Im Browser ändert sich nichts.",
+				"en": "The server now supports the upcoming iPhone and iPad app: tasks, search, comments and attachments. With WerkPlus, during the trial or with a guest account nobody needs a subscription. Nothing changes in the browser."
+			},
+			"icon": "star",
+			"where": {
+				"de": "In der Handy-App",
+				"en": "In the mobile app"
+			},
+			"adminOnly": false,
+			"plus": false
+		}
+	],
 	"0.8.0": [
 		{
 			"title": {
