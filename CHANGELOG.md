@@ -7,6 +7,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Added
+- **Abo in der Handy-App**: Die Server-App unterstützt das Abo „WerkPlus für ProjektWerk“ der iPhone- und iPad-App. Mit
+  einer WerkPlus-Lizenz, in der Testphase oder mit einem Gastkonto braucht niemand ein Abo, und im Browser ändert sich
+  nichts. Für das Abo speichert ProjektWerk je Person zufällige Kennungen und ein Zugangs-Token und fragt den
+  WerkPlus-Server; Namen und Vorgänge gehen nicht dorthin. Der Befehl `occ projektwerk:seat:reset <user>` setzt einen
+  unlesbaren Zugang zurück.
 - **Schnittstelle für eine mobile App** (`docs/mobile-api.md`): dokumentierter Vertrag der genutzten Routen,
   Fähigkeiten unter `projektwerk` in den Nextcloud-Capabilities, Seiten und Filter an „Meine Aufgaben"
   (`limit`, `offset`, `boardId`, `includeClosed`), eine Suche (`GET /api/v1/search`), ein Zähler für Ungelesenes
