@@ -171,6 +171,20 @@ class MobileLicenseControllerTest extends TestCase {
 		$this->assertFalse($this->controller('gast')->status()->getData()['mobile']['canPurchase']);
 	}
 
+	/** @return array<string, array{string, string, ?string}> */
+	public static function guestDates(): array {
+		return ['company licence' => ['werkplus', 'instance', null], 'company trial' => ['trial', 'instance', null], 'own subscription' => ['store', 'store', '2026-12-30T10:00:00Z']];
+	}
+
+	#[DataProvider('guestDates')]
+	public function testAGuestDoesNotSeeWhenTheCompanyLicenceEnds(string $state, string $via, ?string $until): void {
+		$this->accounts = $this->createMock(AccountType::class);
+		$this->accounts->method('isGuest')->willReturn(true);
+		$this->seat->method('status')->willReturn(['state' => $state, 'via' => $via, 'until' => '2026-12-30T10:00:00Z'] + self::MOBILE);
+
+		$this->assertSame($until, $this->controller('gast')->status()->getData()['mobile']['until']);
+	}
+
 	public function testANormalUserInTheTrialOfTheNextcloudMayPurchase(): void {
 		$this->seat->method('status')->willReturn(['state' => 'trial', 'via' => 'instance', 'canPurchase' => true] + self::MOBILE);
 

@@ -100,6 +100,10 @@ class MobileLicenseController extends Controller {
 			if ($guest) {
 				// Gaeste sehen nie eine Kaufseite, auch nicht waehrend des Tests der Nextcloud.
 				$mobile['canPurchase'] = false;
+				if ($mobile['via'] === 'instance') {
+					// Wann die Firmenlizenz endet, geht die Kundenseite nichts an.
+					$mobile['until'] = null;
+				}
 			}
 			// Ein Aufruf ans Backend blieb ohne Antwort: `none` steht nicht fest, sonst droht ein Doppelkauf.
 			return !$settled && $mobile['state'] === 'none'
