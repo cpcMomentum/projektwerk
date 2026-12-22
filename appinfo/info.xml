@@ -26,7 +26,7 @@ Der eigentliche Zweck ist nicht das Board, sondern die **sichtbare Zuständigkei
 
 Frei enthalten sind zehn aktive Projekte mit je einem Board und ein Kundenprojekt. WerkPlus schaltet weitere Projekte, Kundenprojekte und Boards frei, dazu Antworten per E-Mail und den KI-Zugriff über MCP.
 
-Für die Lizenzprüfung gehen nur der WerkPlus-Schlüssel, eine aus der Nextcloud abgeleitete Kennung und die Versionen der aktivierten Werk-Apps an api.werkwolke.de. Ein Schlüssel gilt für alle Werk-Apps einer Nextcloud. Niemals Vorgänge, Kommentare, Dateien, Namen, Adressen, Benutzer- oder Datei-IDs.
+Für die Lizenzprüfung gehen nur der WerkPlus-Schlüssel, eine aus der Nextcloud abgeleitete Kennung und die Versionen der aktivierten Werk-Apps an api.werkwolke.de. Ein Schlüssel gilt für alle Werk-Apps einer Nextcloud. Kauft jemand in der Handy-App ein Abo, stellt es wieder her oder prüft es, gehen auch ohne Schlüssel die Kennung der Nextcloud, der Name der App und eine zufällige Kennung dieser Person dorthin, nicht ihr Benutzername. Niemals Vorgänge, Kommentare, Dateien, Namen, Adressen, Benutzer- oder Datei-IDs.
     ]]></description>
 
     <version>0.8.0</version>
