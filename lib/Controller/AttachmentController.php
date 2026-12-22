@@ -23,6 +23,7 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
+use OCP\AppFramework\Http\DataDisplayResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\AppFramework\Http\StreamResponse;
@@ -149,7 +150,13 @@ class AttachmentController extends Controller {
 		}
 
 		$name = $file->getName();
-		$response = new StreamResponse($stream);
+		if ($file->getSize() === 0) {
+			// StreamResponse wertet null kopierte Bytes als Fehler und antwortet mit 400.
+			fclose($stream);
+			$response = new DataDisplayResponse('');
+		} else {
+			$response = new StreamResponse($stream);
+		}
 		$response->addHeader('Content-Type', self::contentType($file->getMimeType()));
 		$response->addHeader('Content-Length', (string)$file->getSize());
 		$response->addHeader('Content-Disposition', self::disposition($name));

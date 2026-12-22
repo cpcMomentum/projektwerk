@@ -26,6 +26,7 @@ use OCA\Projektwerk\Db\TicketMapper;
 use OCA\Projektwerk\Service\AttachmentService;
 use OCA\Projektwerk\Service\IdempotencyService;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\DataDisplayResponse;
 use OCP\AppFramework\Http\ICallbackResponse;
 use OCP\AppFramework\Http\IOutput;
 use OCP\AppFramework\Http\Response;
@@ -186,6 +187,21 @@ class AttachmentDownloadTest extends IntegrationTestCase {
 		$this->home->get('Austausch/Angebot "final" ä.pdf')->move($this->home->getPath() . '/Intern/Umbenannt.pdf');
 
 		$this->assertSame('PUBLIC-BYTES', $this->body($this->download($this->owner, $this->publicAttachmentId)));
+	}
+
+	public function testAnEmptyFileIsDeliveredEmptyWithTheSameHeaders(): void {
+		$this->home->get('Austausch/Angebot "final" ä.pdf')->putContent('');
+
+		$response = $this->download($this->owner, $this->publicAttachmentId);
+		$headers = $response->getHeaders();
+
+		$this->assertInstanceOf(DataDisplayResponse::class, $response);
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame('', $response->getData());
+		$this->assertStringStartsWith('attachment;', $headers['Content-Disposition']);
+		$this->assertSame('nosniff', $headers['X-Content-Type-Options']);
+		$this->assertSame('0', $headers['Content-Length']);
+		$this->assertSame('application/pdf', $headers['Content-Type']);
 	}
 
 	public function testADeletedFileIsReportedAsNotFound(): void {
