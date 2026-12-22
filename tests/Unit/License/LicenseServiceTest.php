@@ -1039,6 +1039,14 @@ class LicenseServiceTest extends TestCase {
 		$this->assertEquals(CompanyBasis::none(), $this->service()->mobileBasis());
 	}
 
+	public function testAnErrorOlderThanTheTokenDoesNotEndTheCompanyLicence(): void {
+		$this->storeToken(['exp' => self::NOW + 5 * 86400, 'graceUntil' => self::NOW + 10 * 86400, 'licenseValidUntil' => self::NOW + 90 * 86400]);
+		$this->config['werkplus_last_error'] = json_encode(['code' => 'INSTANCE_LIMIT_REACHED', 'serverMessage' => '', 'at' => self::NOW - 30 * 86400]);
+		$this->now = self::NOW + 20 * 86400;
+
+		$this->assertEquals(CompanyBasis::unreachable(), $this->service()->mobileBasis());
+	}
+
 	public function testTheEndOfACompanyLicenceIsDecidedWithoutTheBackend(): void {
 		$end = self::NOW + 30 * 86400;
 		$this->storeToken(['exp' => $end, 'graceUntil' => $end + 14 * 86400, 'licenseValidUntil' => $end]);

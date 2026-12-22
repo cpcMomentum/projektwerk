@@ -125,7 +125,7 @@ class LicenseService {
 		if ($token->trial === true || $token->licenseValidUntil === null || $token->licenseValidUntil <= $this->now()) {
 			return false;
 		}
-		return !in_array($this->lastError()['code'] ?? null, self::LICENCE_ENDED, true);
+		return !in_array($this->currentError($token)['code'] ?? null, self::LICENCE_ENDED, true);
 	}
 
 	public function getInstanceUuid(): string {
