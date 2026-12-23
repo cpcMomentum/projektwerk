@@ -111,7 +111,9 @@
 				</div>
 
 				<!-- KI-Werkzeuge: nur sichtbar, wenn die Verwaltung den MCP-Zugang eingeschaltet hat und die Lizenz ihn freigibt. -->
-				<McpKeysSettings v-if="mcpSichtbar" v-show="activeSection === 'ki'" :initial="mcp as McpKeyList" />
+				<div v-if="mcpSichtbar" v-show="activeSection === 'ki'">
+					<McpKeysSettings :initial="mcp as McpKeyList" @changed="mcpGeaendert" />
+				</div>
 
 				<!--
 					**Benachrichtigungen** (#195) — „Wie" und „Wovon", zwei Fragen,
@@ -310,9 +312,13 @@ export default defineComponent({
 	},
 
 	computed: {
-		/** Ob der KI-Zugang eingeschaltet und lizenziert ist. */
+		/** Ob der KI-Zugang eingeschaltet und lizenziert ist; wer nichts anlegen darf, sieht den Bereich nur mit vorhandenen Schlüsseln. */
 		mcpSichtbar(): boolean {
-			return this.mcp !== null && this.mcp.enabled && this.mcp.licensed
+			if (this.mcp === null) {
+				return false
+			}
+
+			return this.mcp.allowed ? this.mcp.enabled && this.mcp.licensed : this.mcp.keys.length > 0
 		},
 
 		navGroups(): SettingsGroup[] {
@@ -435,13 +441,25 @@ export default defineComponent({
 				showFailure(e, t('projektwerk', 'Der GitHub-Token-Status konnte nicht geladen werden'))
 			}
 
-			// Die KI-Schlüssel getrennt; Gäste bekommen 403 und sehen den Bereich ohne Meldung nicht.
+			// Die KI-Schlüssel getrennt; ohne Sitzung kommt 403 und der Bereich bleibt ohne Meldung weg.
 			try {
 				this.mcp = await fetchMcpKeys()
 			} catch (e) {
 				if ((e as { status?: number }).status !== 403) {
 					showFailure(e, t('projektwerk', 'Die KI-Schlüssel konnten nicht geladen werden'))
 				}
+			}
+		},
+
+		/**
+		 * Übernimmt die neu geladene Schlüsselliste; verschwindet der aktive Bereich, geht es auf den ersten zurück.
+		 *
+		 * @param stand Die neu geladene Liste.
+		 */
+		mcpGeaendert(stand: McpKeyList): void {
+			this.mcp = stand
+			if (!this.mcpSichtbar && this.activeSection === 'ki') {
+				this.activeSection = 'benachrichtigungen'
 			}
 		},
 

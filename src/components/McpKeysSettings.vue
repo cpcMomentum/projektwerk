@@ -1,10 +1,12 @@
 <template>
-	<div class="pw-settings-card">
+	<div v-if="list.allowed || keys.length > 0" class="pw-settings-card">
 		<h3 class="pw-settings-card__title">
 			{{ t('projektwerk', 'Mit KI-Werkzeug verbinden') }}
 		</h3>
 
-		<section class="pw-form-section">
+		<NcNoteCard v-if="!list.allowed" type="info" :text="t('projektwerk', 'Gastkonten haben keinen KI-Zugriff. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald dein Konto kein Gastkonto mehr ist. Hier kannst du sie widerrufen.')" />
+
+		<section v-if="list.allowed" class="pw-form-section">
 			<p class="pw-settings__hint">
 				{{ t('projektwerk', 'Ein KI-Werkzeug wie Claude Code, Cursor oder VS Code arbeitet mit deinem Schlüssel in deinem Namen. Es sieht und darf genau das, was du in ProjektWerk siehst und darfst.') }}
 			</p>
@@ -28,7 +30,7 @@
 			</div>
 		</section>
 
-		<section class="pw-form-section">
+		<section v-if="list.allowed" class="pw-form-section">
 			<h4>
 				{{ t('projektwerk', 'Neuen Schlüssel erzeugen') }}
 			</h4>
@@ -139,12 +141,12 @@
 					</tbody>
 				</table>
 			</div>
-			<p class="pw-settings__hint">
+			<p v-if="list.allowed" class="pw-settings__hint">
 				{{ t('projektwerk', 'Höchstens 5 gültige Schlüssel. Ein Schlüssel gilt {days} Tage.', { days: String(list.keyDays) }) }}
 			</p>
 		</section>
 
-		<section class="pw-form-section">
+		<section v-if="list.allowed" class="pw-form-section">
 			<h4>
 				{{ t('projektwerk', 'Werkzeug einrichten') }}
 			</h4>
@@ -220,6 +222,8 @@ export default defineComponent({
 		initial: { type: Object as PropType<McpKeyList>, required: true },
 	},
 
+	emits: ['changed'],
+
 	data() {
 		return {
 			list: { ...this.initial } as McpKeyList,
@@ -280,6 +284,7 @@ export default defineComponent({
 			const stand = await fetchMcpKeys()
 			this.list = stand
 			this.keys = stand.keys
+			this.$emit('changed', stand)
 		},
 
 		/** Die Aktion selbst hat geklappt; scheitert nur die Liste, ist das eine eigene Meldung. */

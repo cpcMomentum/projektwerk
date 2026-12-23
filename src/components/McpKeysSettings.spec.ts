@@ -25,7 +25,7 @@ const toast = vi.hoisted(() => ({ showFailure: vi.fn(), showSuccess: vi.fn() }))
 vi.mock('@/services/toast', () => toast)
 
 const key = { id: 7, name: 'Laptop', readOnly: true, createdAt: 1700000000, expiresAt: 1800000000, expired: false, lastUsedAt: null }
-const stand: McpKeyList = { enabled: true, licensed: true, url: 'https://nc.example/mcp', keyDays: 90, keys: [key] }
+const stand: McpKeyList = { enabled: true, licensed: true, url: 'https://nc.example/mcp', keyDays: 90, keys: [key], allowed: true }
 
 const stubs = {
 	NcButton: {
@@ -172,9 +172,59 @@ describe('McpKeysSettings', () => {
 		expect(toast.showFailure.mock.calls[0]![1]).toBe('Die Liste konnte nicht aktualisiert werden.')
 	})
 
+	it('meldet die neu geladene Liste nach dem Widerruf', async () => {
+		api.revokeMcpKey.mockResolvedValue(undefined)
+		api.fetchMcpKeys.mockResolvedValue({ ...stand, keys: [] })
+		const wrapper = mount(McpKeysSettings, { props: { initial: stand }, global: { stubs } })
+
+		await knopf(wrapper, 'Widerrufen')[0]!.trigger('click')
+		await wrapper.find('.stub-dialog').findAll('button').filter((b) => b.text() === 'Widerrufen')[0]!.trigger('click')
+		await flushPromises()
+
+		expect(wrapper.emitted('changed')).toEqual([[{ ...stand, keys: [] }]])
+	})
+
 	it('sperrt den Kopieren-Knopf ohne Server-Adresse', () => {
 		const wrapper = mount(McpKeysSettings, { props: { initial: { ...stand, url: '' } }, global: { stubs } })
 
 		expect(knopf(wrapper, 'Kopieren')[0]!.attributes('disabled')).toBeDefined()
+	})
+
+	describe('ohne Berechtigung zum Anlegen', () => {
+		const gesperrt: McpKeyList = { ...stand, allowed: false }
+
+		it('zeigt nur den Hinweis und die Schlüssel mit „Widerrufen“', () => {
+			const wrapper = mount(McpKeysSettings, { props: { initial: gesperrt }, global: { stubs } })
+
+			expect(wrapper.find('.stub-note--info').text()).toBe('Gastkonten haben keinen KI-Zugriff. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald dein Konto kein Gastkonto mehr ist. Hier kannst du sie widerrufen.')
+			expect(wrapper.text()).toContain('Laptop')
+			expect(knopf(wrapper, 'Widerrufen')).toHaveLength(1)
+			expect(wrapper.find('.stub-field').exists()).toBe(false)
+			expect(wrapper.find('pre').exists()).toBe(false)
+			expect(knopf(wrapper, 'Schlüssel erzeugen')).toHaveLength(0)
+			expect(knopf(wrapper, 'Kopieren')).toHaveLength(0)
+			expect(wrapper.text()).not.toContain('Server-Adresse')
+			expect(wrapper.text()).not.toContain('Höchstens 5')
+		})
+
+		it('widerruft auch ohne Berechtigung und verschwindet mit dem letzten Schlüssel', async () => {
+			api.revokeMcpKey.mockResolvedValue(undefined)
+			api.fetchMcpKeys.mockResolvedValue({ ...gesperrt, keys: [] })
+			const wrapper = mount(McpKeysSettings, { props: { initial: gesperrt }, global: { stubs } })
+
+			await knopf(wrapper, 'Widerrufen')[0]!.trigger('click')
+			await wrapper.find('.stub-dialog').findAll('button').filter((b) => b.text() === 'Widerrufen')[0]!.trigger('click')
+			await flushPromises()
+
+			expect(api.revokeMcpKey).toHaveBeenCalledWith(7)
+			expect(wrapper.html()).not.toContain('Gastkonten')
+			expect(wrapper.text()).toBe('')
+		})
+
+		it('zeigt ohne Schlüssel nichts', () => {
+			const wrapper = mount(McpKeysSettings, { props: { initial: { ...gesperrt, keys: [] } }, global: { stubs } })
+
+			expect(wrapper.text()).toBe('')
+		})
 	})
 })

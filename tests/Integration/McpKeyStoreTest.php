@@ -213,6 +213,66 @@ class McpKeyStoreTest extends IntegrationTestCase {
 		$this->assertFalse($this->store->unblock('admin', $access['id'] + 100000));
 	}
 
+	public function testABlockOnOneRowCoversEveryRowOfThePersonAndNobodyElse(): void {
+		$first = $this->store->create(self::ANNA, 'Erster', false);
+		$callerFirst = $this->caller(self::ANNA, (string)$first['key']['id']);
+		$this->store->used($callerFirst);
+		$bert = $this->store->create(self::BERT, 'Bert', false);
+		$callerBert = $this->caller(self::BERT, (string)$bert['key']['id']);
+		$this->store->used($callerBert);
+		$this->assertTrue($this->store->block('admin', $this->ownAccesses(self::ANNA)[0]['id']));
+
+		$later = $this->store->create(self::ANNA, 'Später', false);
+		$callerLater = $this->caller(self::ANNA, (string)$later['key']['id']);
+		$this->store->used($callerLater);
+		$oauth = new AuthenticatedCaller(self::ANNA, 'claude-client');
+		$this->store->used($oauth);
+
+		foreach ([$callerFirst, $callerLater, $oauth] as $caller) {
+			$this->assertSame('Zugriff gesperrt', $this->store->blockedReason($caller));
+		}
+		$this->assertNull($this->store->blockedReason($callerBert));
+		foreach ($this->ownAccesses(self::ANNA) as $row) {
+			$this->assertSame($this->now, $row['blockedAt']);
+		}
+		$this->assertNull($this->ownAccesses(self::BERT)[0]['blockedAt']);
+	}
+
+	public function testRevokingABlockedKeyKeepsTheBlock(): void {
+		$created = $this->store->create(self::ANNA, 'Gesperrt', false);
+		$caller = $this->caller(self::ANNA, (string)$created['key']['id']);
+		$this->store->used($caller);
+		$this->assertTrue($this->store->block('admin', $this->ownAccesses(self::ANNA)[0]['id']));
+
+		$this->assertTrue($this->store->revoke(self::ANNA, (int)$created['key']['id']));
+
+		$rows = $this->ownAccesses(self::ANNA);
+		$this->assertCount(1, $rows, 'Die gesperrte Zeile bleibt stehen.');
+		$this->assertNull($rows[0]['keyName']);
+		$this->assertNotNull($rows[0]['blockedAt']);
+		$this->assertSame('Zugriff gesperrt', $this->store->blockedReason($caller));
+		$this->assertSame('Zugriff gesperrt', $this->store->blockedReason($this->caller(self::ANNA, '999999')));
+	}
+
+	public function testUnblockingViaAnotherRowLiftsTheBlockAndClearsTheRevokedKeysRow(): void {
+		$old = $this->store->create(self::ANNA, 'Alt', false);
+		$this->store->used($this->caller(self::ANNA, (string)$old['key']['id']));
+		$this->assertTrue($this->store->block('admin', $this->ownAccesses(self::ANNA)[0]['id']));
+		$this->assertTrue($this->store->revoke(self::ANNA, (int)$old['key']['id']));
+		$new = $this->store->create(self::ANNA, 'Neu', false);
+		$callerNew = $this->caller(self::ANNA, (string)$new['key']['id']);
+		$this->store->used($callerNew);
+		$newRow = array_values(array_filter($this->ownAccesses(self::ANNA), static fn (array $row): bool => $row['keyName'] === 'Neu'))[0];
+
+		$this->assertTrue($this->store->unblock('admin', $newRow['id']));
+
+		$rows = $this->ownAccesses(self::ANNA);
+		$this->assertCount(1, $rows, 'Die Zeile des widerrufenen Schlüssels ist weg.');
+		$this->assertSame('Neu', $rows[0]['keyName']);
+		$this->assertNull($rows[0]['blockedAt']);
+		$this->assertNull($this->store->blockedReason($callerNew));
+	}
+
 	public function testAnAccessOfAnOauthClientHasNoKeyName(): void {
 		$caller = new AuthenticatedCaller(self::ANNA, 'claude-client');
 		$this->store->used($caller);

@@ -165,10 +165,10 @@
 							</td>
 							<td>
 								<NcButton v-if="access.blockedAt !== null" :disabled="busy" @click="entsperren(access)">
-									{{ t('projektwerk', 'Entsperren') }}
+									{{ t('projektwerk', 'Person entsperren') }}
 								</NcButton>
 								<NcButton v-else :disabled="busy" @click="sperrenFrage = access">
-									{{ t('projektwerk', 'Sperren') }}
+									{{ t('projektwerk', 'Person sperren') }}
 								</NcButton>
 							</td>
 						</tr>
@@ -176,19 +176,22 @@
 				</table>
 			</div>
 			<p class="pw-settings__hint">
+				{{ t('projektwerk', 'Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte.') }}
+			</p>
+			<p class="pw-settings__hint">
 				{{ t('projektwerk', 'Alle Zugänge auf einmal sperrst du, indem du den KI-Zugriff ausschaltest.') }}
 			</p>
 		</section>
 
 		<NcDialog
 			:open="sperrenFrage !== null"
-			:name="t('projektwerk', 'Zugang sperren?')"
+			:name="t('projektwerk', 'Person sperren?')"
 			size="normal"
 			@update:open="sperrenFrage = null">
 			<!-- Die App-Klasse muss im teleportierten Dialog stehen, sonst greift das App-CSS nicht. -->
 			<div class="app-projektwerk">
 				<p v-if="sperrenFrage !== null">
-					{{ t('projektwerk', 'Zugang von {name} sperren? Das Werkzeug verliert sofort den Zugriff, bis du den Zugang wieder entsperrst.', { name: sperrenFrage.displayName }) }}
+					{{ t('projektwerk', 'Alle KI-Zugänge von {name} sperren? Das gilt für jeden Schlüssel und jedes verbundene Werkzeug, auch für später angelegte, bis du die Person wieder entsperrst.', { name: sperrenFrage.displayName }) }}
 				</p>
 			</div>
 
@@ -197,7 +200,7 @@
 					{{ t('projektwerk', 'Abbrechen') }}
 				</NcButton>
 				<NcButton variant="error" :disabled="busy" @click="sperrenBestaetigt">
-					{{ t('projektwerk', 'Sperren') }}
+					{{ t('projektwerk', 'Person sperren') }}
 				</NcButton>
 			</template>
 		</NcDialog>

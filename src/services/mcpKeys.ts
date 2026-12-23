@@ -27,6 +27,8 @@ export interface McpKeyList {
 	url: string
 	keyDays: number
 	keys: McpKey[]
+	/** Ob die Person Schlüssel anlegen darf; sonst kann sie nur noch vorhandene widerrufen. */
+	allowed: boolean
 }
 
 export interface CreatedMcpKey {

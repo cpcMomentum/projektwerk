@@ -24,11 +24,9 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\ICache;
 use OCP\ICacheFactory;
-use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
-use OCP\Security\Bruteforce\IThrottler;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
@@ -115,6 +113,15 @@ class BearerAuthenticatorTest extends TestCase {
 			$this->assertRejected(401, null, fn () => $authenticator->authenticate('Bearer ' . $token));
 		}
 		$this->assertRejected(429, null, fn () => $authenticator->authenticate('Bearer ' . $token));
+	}
+
+	public function testWrongKeysAreNeverThrottled(): void {
+		$this->resolvedKey = null;
+		$authenticator = $this->authenticator();
+
+		for ($i = 0; $i < 12; $i++) {
+			$this->assertRejected(401, null, fn () => $authenticator->authenticate('Bearer pwmcp_wrong'));
+		}
 	}
 
 	public function testRejectedLoginsAreLoggedWithReasonAndClientButWithoutToken(): void {
@@ -231,6 +238,7 @@ class BearerAuthenticatorTest extends TestCase {
 		$factory->method('createDistributed')->willReturn($cache);
 
 		$user = $this->createStub(IUser::class);
+		$user->method('getUID')->willReturn('anna');
 		$user->method('isEnabled')->willReturnCallback(fn (): bool => $this->userEnabled);
 		$users = $this->createStub(IUserManager::class);
 		$users->method('get')->willReturnCallback(fn (): ?IUser => $this->userExists ? $user : null);
@@ -255,10 +263,7 @@ class BearerAuthenticatorTest extends TestCase {
 		$keys->method('isKey')->willReturnCallback(static fn (string $token): bool => str_starts_with($token, 'pwmcp_'));
 		$keys->method('resolve')->willReturnCallback(fn (): ?ResolvedKey => $this->resolvedKey);
 		$keys->method('blockedReason')->willReturnCallback(fn (): ?string => $this->blockedReason);
-		$request = $this->createStub(IRequest::class);
-		$request->method('getRemoteAddress')->willReturn('127.0.0.1');
-
-		return new BearerAuthenticator($config ?? $this->config, $this->validator, $app, $urls, $users, $apps, $time, $factory, $logger, $keys, $request, $this->createStub(IThrottler::class));
+		return new BearerAuthenticator($config ?? $this->config, $this->validator, $app, $urls, $users, $apps, $time, $factory, $logger, $keys);
 	}
 
 	/**

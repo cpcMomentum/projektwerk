@@ -64,6 +64,7 @@ class McpKeyControllerTest extends TestCase {
 			'url' => 'https://cloud.example/apps/projektwerk/mcp',
 			'keyDays' => 90,
 			'keys' => [['id' => 1]],
+			'allowed' => true,
 		], $response->getData());
 	}
 
@@ -74,12 +75,28 @@ class McpKeyControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_OK, $this->controller('bert')->index()->getStatus());
 	}
 
-	public function testGuestsGet403OnEveryEndpoint(): void {
+	public function testGuestsStillSeeAndRevokeTheirKeysButCannotCreate(): void {
 		$this->accountType->method('isGuest')->willReturn(true);
+		$this->keys->method('keyDays')->willReturn(90);
+		$this->keys->expects($this->once())->method('keysOf')->with('anna')->willReturn([['id' => 1]]);
+		$this->keys->expects($this->never())->method('create');
+		$this->keys->method('revoke')->willReturnMap([['anna', 1, true], ['anna', 2, false]]);
+		$controller = $this->controller();
+
+		$index = $controller->index();
+		$this->assertSame(Http::STATUS_OK, $index->getStatus());
+		$this->assertFalse($index->getData()['allowed']);
+		$this->assertSame([['id' => 1]], $index->getData()['keys']);
+		$this->assertSame(Http::STATUS_NO_CONTENT, $controller->destroy(1)->getStatus());
+		$this->assertSame(Http::STATUS_NOT_FOUND, $controller->destroy(2)->getStatus());
+		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->create('x')->getStatus());
+	}
+
+	public function testWithoutASessionEveryEndpointIs403(): void {
 		$this->keys->expects($this->never())->method('create');
 		$this->keys->expects($this->never())->method('keysOf');
 		$this->keys->expects($this->never())->method('revoke');
-		$controller = $this->controller();
+		$controller = $this->controller(null);
 
 		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->index()->getStatus());
 		$this->assertSame(Http::STATUS_FORBIDDEN, $controller->create('x')->getStatus());
