@@ -922,6 +922,7 @@ OC.L10N.register(
     "Ein gesperrtes Wort darf höchstens %s Zeichen lang sein." : "Ein gesperrtes Wort darf höchstens %s Zeichen lang sein.",
     "Es sind höchstens %s gesperrte Wörter möglich." : "Es sind höchstens %s gesperrte Wörter möglich.",
     "Du entfernst den Inhalt, ohne ihn zu sehen, allein auf die Meldung hin." : "Sie entfernen den Inhalt, ohne ihn zu sehen, allein auf die Meldung hin.",
+    "Auf deine eigene Meldung hin kannst du nichts entfernen." : "Auf Ihre eigene Meldung hin können Sie nichts entfernen.",
     "Der Text enthält ungültige Zeichen." : "Der Text enthält ungültige Zeichen.",
     "Der Text enthält ein Wort, das in dieser Nextcloud gesperrt ist: %s." : "Der Text enthält ein Wort, das in dieser Nextcloud gesperrt ist: %s.",
     "Unbekannter Grund für die Meldung." : "Unbekannter Grund für die Meldung.",

@@ -202,6 +202,10 @@ class ReportService {
 		if ($action === self::ACTION_REMOVE && $report->getTargetType() === Report::TYPE_USER) {
 			throw new \InvalidArgumentException($this->l10n->t('Eine Person entfernst du unter Mitglieder.'));
 		}
+		// Sonst löschte die einzige Administration allein, was sie direkt nicht löschen darf.
+		if ($action === self::ACTION_REMOVE && $report->getReporterUserId() === $actorUid) {
+			throw new \InvalidArgumentException($this->l10n->t('Auf deine eigene Meldung hin kannst du nichts entfernen.'));
+		}
 
 		$closed = null;
 		$this->db->beginTransaction();

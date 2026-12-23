@@ -414,6 +414,20 @@ class ModerationTest extends IntegrationTestCase {
 		$this->reports->resolveAsManager($this->as(self::BERT), (int)$report->getId(), 'remove');
 	}
 
+	public function testTheSoleAdministratorCannotRemoveOnTheirOwnReport(): void {
+		$report = $this->reports->create($this->as(self::ANNA), 'ticket', $this->fixture->ticketIds['public/carla'], null, null, 'spam', null);
+		$mapper = Server::get(ReportMapper::class);
+		$report->setReporterUserId('admin');
+		$mapper->update($report);
+		$this->assertContains((int)$report->getId(), $this->adminIds(), 'Es gibt nur diese eine Administration');
+		try {
+			$this->reports->resolveAsAdmin('admin', (int)$report->getId(), 'remove');
+			$this->fail('entfernt');
+		} catch (\InvalidArgumentException) {
+		}
+		$this->assertSame('dismissed', $this->reports->resolveAsAdmin('admin', (int)$report->getId(), 'dismiss')['state']);
+	}
+
 	public function testTwoPeopleHandlingAtOnceDecideOnlyOnce(): void {
 		$report = $this->reports->create($this->as(self::CARLA), 'user', null, null, self::BERT, 'spam', null);
 		$mapper = Server::get(ReportMapper::class);

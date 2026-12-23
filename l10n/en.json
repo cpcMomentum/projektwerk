@@ -981,6 +981,7 @@
 		"Ein gesperrtes Wort darf höchstens %s Zeichen lang sein.": "A blocked word may be at most %s characters long.",
 		"Es sind höchstens %s gesperrte Wörter möglich.": "At most %s blocked words are possible.",
 		"Du entfernst den Inhalt, ohne ihn zu sehen, allein auf die Meldung hin.": "You are removing the content without seeing it, based on the report alone.",
+		"Auf deine eigene Meldung hin kannst du nichts entfernen.": "You cannot remove anything based on your own report.",
 		"Der Text enthält ungültige Zeichen.": "The text contains invalid characters.",
 		"Der Text enthält ein Wort, das in dieser Nextcloud gesperrt ist: %s.": "The text contains a word that is blocked in this Nextcloud: %s.",
 		"Unbekannter Grund für die Meldung.": "Unknown reason for the report.",
