@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Projektwerk\License;
 
 use OCA\Projektwerk\AppInfo\Application;
+use OCA\Projektwerk\License\Seat\CompanyBasis;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
@@ -38,6 +39,8 @@ class LicenseService {
 	private const SLOW_RETRY_AFTER = 86400;
 	/** Nach diesen Codes faellt diese App auf Free, bis ein neueres Token kommt. */
 	private const DROP_TOKEN = ['KEY_REVOKED', 'KEY_EXPIRED'];
+	/** Antworten des Backends, nach denen die Lizenz sicher zu Ende ist. */
+	private const LICENCE_ENDED = ['KEY_REVOKED', 'KEY_EXPIRED', 'KEY_UNKNOWN', 'INSTANCE_LIMIT_REACHED'];
 
 	/** Nextcloud-App-IDs der Werk-Apps; ihre Versionen gehen bei jeder Prüfung mit. */
 	private const WERK_APPS = ['rechnungswerk', 'projektwerk', 'worktime', 'contractmanager'];
@@ -91,6 +94,38 @@ class LicenseService {
 
 	public function state(): string {
 		return $this->current()['state'];
+	}
+
+	/**
+	 * Beitrag der Firmenlizenz zur Handy-Freigabe; ein Platz schaltet im Browser nie etwas frei und kommt hier nicht vor.
+	 */
+	public function mobileBasis(): CompanyBasis {
+		$current = $this->current();
+		$token = $current['token'];
+		// Ein gespeichertes Token, das sich nicht pruefen laesst, ist kein Beleg fuer "keine Lizenz".
+		if ($token === null) {
+			return $current['state'] === self::STATE_INVALID ? CompanyBasis::unreachable() : CompanyBasis::none();
+		}
+		if ($token->tier !== 'werkplus') {
+			return CompanyBasis::none();
+		}
+		if ($token->trial === true) {
+			return $current['state'] === EntitlementToken::STATE_VALID
+				? CompanyBasis::trial($token->licenseValidUntil ?? $token->expiresAt)
+				: CompanyBasis::none();
+		}
+		if (in_array($current['state'], [EntitlementToken::STATE_VALID, EntitlementToken::STATE_GRACE], true)) {
+			return CompanyBasis::paid($token->licenseValidUntil);
+		}
+		return $this->licenceMayStillRun($token) ? CompanyBasis::unreachable() : CompanyBasis::none();
+	}
+
+	// Token samt Karenz abgelaufen: nur wenn die Lizenz laut Token weiterlaeuft und das Backend nie "beendet" gesagt hat, steht das Ende nicht fest.
+	private function licenceMayStillRun(EntitlementToken $token): bool {
+		if ($token->trial === true || $token->licenseValidUntil === null || $token->licenseValidUntil <= $this->now()) {
+			return false;
+		}
+		return !in_array($this->currentError($token)['code'] ?? null, self::LICENCE_ENDED, true);
 	}
 
 	public function getInstanceUuid(): string {

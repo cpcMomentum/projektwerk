@@ -62,6 +62,8 @@ class TicketService {
 		private IURLGenerator $urls,
 		private TicketLogService $log,
 		private IL10N $l10n,
+		private ContentFilter $filter,
+		private ReportService $reports,
 	) {
 	}
 
@@ -544,7 +546,10 @@ class TicketService {
 		$ticket->setVisibility($visibility);
 		$this->touch($ticket, $viewer);
 
-		return $this->saveWithLog($viewer, $ticket, TicketLog::VISIBILITY, $current, $visibility);
+		$saved = $this->saveWithLog($viewer, $ticket, TicketLog::VISIBILITY, $current, $visibility);
+		$this->reports->handOverOrphans($ticketId);
+
+		return $saved;
 	}
 
 	/**
@@ -728,6 +733,10 @@ class TicketService {
 
 		if ($ticket->getDeletedAt() === null) {
 			return $ticket;
+		}
+		// Nach einer Meldung entfernt: Sonst holte die gemeldete Person den Vorgang selbst zurück.
+		if ($ticket->getModeratedAt() !== null) {
+			throw new DoesNotExistException('Nach einer Meldung entfernt');
 		}
 
 		$ticket->setDeletedAt(null);
@@ -952,12 +961,14 @@ class TicketService {
 		if (ContentLimits::exceeds($title, ContentLimits::TICKET_TITLE)) {
 			throw new \InvalidArgumentException($this->l10n->t('Der Titel darf höchstens %s Zeichen lang sein.', [ContentLimits::TICKET_TITLE]));
 		}
+		$this->filter->assertAllowed($title);
 	}
 
 	private function assertTicketDescription(?string $description): void {
 		if (ContentLimits::exceeds($description, ContentLimits::TICKET_DESCRIPTION)) {
 			throw new \InvalidArgumentException($this->l10n->t('Die Beschreibung darf höchstens %s Zeichen lang sein.', [ContentLimits::TICKET_DESCRIPTION]));
 		}
+		$this->filter->assertAllowed($description);
 	}
 
 	private function assertKnownVisibility(string $visibility): void {

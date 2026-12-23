@@ -25,6 +25,7 @@ vi.mock('@/services/toast', () => ({
 }))
 vi.mock('@nextcloud/l10n', () => ({
 	t: (_app: string, text: string) => text,
+	n: (_app: string, one: string, many: string, count: number) => (count === 1 ? one : many).replace('%n', String(count)),
 }))
 vi.mock('@nextcloud/vue/components/NcButton', () => ({
 	default: {

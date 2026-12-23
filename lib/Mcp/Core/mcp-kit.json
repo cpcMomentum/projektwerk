@@ -1,6 +1,6 @@
 {
 	"kit": "nc-app-tooling",
-	"version": "1.27.1",
+	"version": "1.31.0",
 	"namespace": "OCA\\Projektwerk\\Mcp\\Core",
 	"files": {
 		"AuthenticatedCaller.php": "f3dabdd75948986b7514fa91c3fc481ecb618397f0514ac32dafd522679c8896",
@@ -8,7 +8,7 @@
 		"Cursor.php": "15a98f1943b592c47a461bdc6554328b27cbafae1c99cb1f51a46c27eeed51c7",
 		"DateArgument.php": "ccab74e20c683fb46041bc863cd753d1ff9312a41bbb51b6f302bc0454935ce6",
 		"EndpointResponse.php": "61f6bc8303a9b2b78923948c53ecda30edc0924a1f11d2d56d1b9fcbbfac3919",
-		"JsonRpcDispatcher.php": "8f4ae22179fb4354b8fd7218f2f75fbf302b7f6abb6faed9e5505cb4c180c9c3",
+		"JsonRpcDispatcher.php": "bdb08b429e165b595c01545eb0606d4eed898bdf5bf3e0a0225dd48fa416e1d2",
 		"McpApp.php": "8e6f19f77c0ab3f7c8aefd045f950020ebee39315e4716e08e9346db3ff6267e",
 		"McpAudit.php": "4354285c90dc765d66ac16bea0e0bf682319d77cca8d2162aa73341f5235c13a",
 		"McpAuthException.php": "5886168a2abfa46f864e8111082d9684b0b8b6810f7ccce335b20f250bd8546e",
@@ -26,7 +26,7 @@
 		"ProtectedResourceMetadata.php": "0b596e8588be6cdfc572b9c01f57657bd2db81a7e996f253a499f1fcfb6443cb",
 		"RequestBody.php": "12794b106eb3eed56e725dbd7bd8b1633e5768b4f314a7851191da240377f097",
 		"ResolvedKey.php": "9821d67674ddb7339592206723876747a9d6ae5817fa65f0034e79a0d7d3164b",
-		"SchemaValidator.php": "e542adacef192ca467ad2155fa6acd3b86e6635bee5d9bb3d1b531d6d4d867d3",
+		"SchemaValidator.php": "76fa3abf77d75d2e101ba89157d687b4f142a2a5620fa99bedc4ebe0296be95b",
 		"TokenValidator.php": "39717bf9abbf80bbe381ebd543227e15283812e60c42f79f24ce04ac82145148",
 		"Tool.php": "0dc32679e20ebe0f0f54ad8340444ec947e3ba5fc663d06a31d613de2279262b",
 		"ToolProvider.php": "0cf4e8b7abafc4cbb609763dca61df5f95542b02d7d6d3037b6efb8e22930224",

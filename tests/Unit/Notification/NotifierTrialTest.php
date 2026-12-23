@@ -88,7 +88,7 @@ class NotifierTrialTest extends TestCase {
 		$time = $this->createStub(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn () => $this->now);
 
-		(new Notifier($factory, $this->createStub(IURLGenerator::class), $tickets, $dates, $license, $time))->prepare($n, 'de');
+		(new Notifier($factory, $this->createStub(IURLGenerator::class), $tickets, $dates, $license, $time, $this->createStub(\OCA\Projektwerk\Db\ReportMapper::class)))->prepare($n, 'de');
 		return $this->parsed;
 	}
 

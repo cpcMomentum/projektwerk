@@ -46,9 +46,10 @@ class CommentMapper extends TicketChildMapper {
 	 * `testNewestCommentFollowsTheFilteredTicketSet`.
 	 *
 	 * @param int[] $ticketIds Die bereits sichtbaren Vorgänge.
+	 * @param string[] $withoutAuthors Von der Person blockierte Konten; deren Kommentare zählen nicht.
 	 * @return array<int, array{at: string, author: string}> ticketId => jüngster Kommentar (ATOM-Zeit und Autor, #175).
 	 */
-	public function findNewestForTickets(array $ticketIds): array {
+	public function findNewestForTickets(array $ticketIds, array $withoutAuthors = []): array {
 		$ids = $this->normalizeIds($ticketIds);
 		if ($ids === []) {
 			return [];
@@ -74,6 +75,9 @@ class CommentMapper extends TicketChildMapper {
 				->orderBy('ticket_id')
 				->addOrderBy('created_at', 'DESC')
 				->addOrderBy('id', 'DESC');
+			if ($withoutAuthors !== []) {
+				$qb->andWhere($qb->expr()->notIn('author_user_id', $qb->createNamedParameter($withoutAuthors, IQueryBuilder::PARAM_STR_ARRAY)));
+			}
 
 			$result = $qb->executeQuery();
 			while ($row = $result->fetch()) {

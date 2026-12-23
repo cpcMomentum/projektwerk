@@ -591,6 +591,16 @@
 					<ProjectLogList :boardId="boardId" />
 				</section>
 
+				<section v-if="mayManage && activeSection === 'meldungen'" class="pw-settings__block">
+					<h3 class="pw-col__head">
+						{{ t('projektwerk', 'Meldungen') }}
+					</h3>
+					<p class="pw-settings__hint">
+						{{ t('projektwerk', 'Inhalte und Personen, die Mitglieder dieses Projekts gemeldet haben. Bitte prüfe offene Meldungen zeitnah. Sichtbar nur für interne Mitglieder mit Verwaltungsrecht; Meldungen, die du abgegeben hast oder die dich betreffen, siehst du hier nicht.') }}
+					</p>
+					<ProjectReports :boardId="boardId" />
+				</section>
+
 				<section v-if="showBoardArchive" v-show="activeSection === 'board-archiv'" class="pw-settings__block">
 					<h3 class="pw-col__head">
 						{{ t('projektwerk', 'Board archivieren') }}
@@ -762,6 +772,7 @@ import LockIcon from 'vue-material-design-icons/Lock.vue'
 import FolderPicker from '@/components/FolderPicker.vue'
 import MemberPicker from '@/components/MemberPicker.vue'
 import ProjectLogList from '@/components/ProjectLogList.vue'
+import ProjectReports from '@/components/ProjectReports.vue'
 import PwSettingsNav from '@/components/PwSettingsNav.vue'
 import { ensureFolder, standardFolderPath } from '@/services/folders'
 import { searchGithubRepos } from '@/services/github'
@@ -808,7 +819,7 @@ function parentPath(path: string): string {
 export default defineComponent({
 	name: 'BoardSettingsView',
 
-	components: { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, DeleteIcon, FolderIcon, FolderPicker, FolderPlusIcon, LockIcon, MemberPicker, NcAvatar, NcButton, NcCheckboxRadioSwitch, NcDialog, NcEmptyContent, NcNoteCard, NcSelect, NcTextField, ProjectLogList, PwSettingsNav },
+	components: { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, DeleteIcon, FolderIcon, FolderPicker, FolderPlusIcon, LockIcon, MemberPicker, NcAvatar, NcButton, NcCheckboxRadioSwitch, NcDialog, NcEmptyContent, NcNoteCard, NcSelect, NcTextField, ProjectLogList, ProjectReports, PwSettingsNav },
 
 	setup() {
 		return { store: useBoardStore() }
@@ -933,6 +944,7 @@ export default defineComponent({
 						{ key: 'dateiablage', label: t('projektwerk', 'Dateiablage') },
 						{ key: 'projekt-archiv', label: t('projektwerk', 'Archiv') },
 						{ key: 'protokoll', label: t('projektwerk', 'Protokoll') },
+						{ key: 'meldungen', label: t('projektwerk', 'Meldungen') },
 					],
 				},
 				board,

@@ -1,4 +1,40 @@
 {
+	"0.9.0": [
+		{
+			"title": {
+				"de": "ProjektWerk auf iPhone und iPad",
+				"en": "ProjektWerk on iPhone and iPad"
+			},
+			"text": {
+				"de": "Der Server unterstützt jetzt die kommende App für iPhone und iPad: Aufgaben, Suche, Kommentare und Anhänge. Mit WerkPlus, in der Testphase oder mit einem Gastkonto braucht niemand ein Abo. Im Browser ändert sich nichts.",
+				"en": "The server now supports the upcoming iPhone and iPad app: tasks, search, comments and attachments. With WerkPlus, during the trial or with a guest account nobody needs a subscription. Nothing changes in the browser."
+			},
+			"icon": "star",
+			"where": {
+				"de": "In der Handy-App",
+				"en": "In the mobile app"
+			},
+			"adminOnly": false,
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "Melden und blockieren",
+				"en": "Report and block"
+			},
+			"text": {
+				"de": "In der Handy-App lassen sich Inhalte und Personen melden. Meldungen findest du als Projektverwaltung in den Einstellungen des Boards. Blockierte Personen verwaltest du in deinen Einstellungen.",
+				"en": "In the mobile app you can report content and people. As a project manager you find reports in the board settings. You manage blocked people in your settings."
+			},
+			"icon": "star",
+			"where": {
+				"de": "In den Einstellungen des Boards",
+				"en": "In the board settings"
+			},
+			"adminOnly": false,
+			"plus": false
+		}
+	],
 	"0.8.0": [
 		{
 			"title": {

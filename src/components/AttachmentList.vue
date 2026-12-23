@@ -117,7 +117,10 @@
 			</NcButton>
 		</div>
 
-		<p v-if="attachments.length === 0 && fileLinks.length === 0" class="pw-detail__empty">
+		<p v-if="hidden > 0" class="pw-detail__empty">
+			{{ n('projektwerk', '%n Anhang ist für dich ausgeblendet, weil du ihn gemeldet hast.', '%n Anhänge sind für dich ausgeblendet, weil du sie gemeldet hast.', hidden) }}
+		</p>
+		<p v-else-if="attachments.length === 0 && fileLinks.length === 0" class="pw-detail__empty">
 			{{ t('projektwerk', 'Noch keine Anhänge.') }}
 		</p>
 
@@ -194,7 +197,7 @@ import type { PropType } from 'vue'
 import type { Member } from '@/types/board'
 import type { Attachment, FileLink } from '@/types/ticket'
 
-import { t } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { defineComponent } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -236,6 +239,8 @@ export default defineComponent({
 		ticketId: { type: Number, required: true },
 		attachments: { type: Array as PropType<Attachment[]>, required: true },
 		fileLinks: { type: Array as PropType<FileLink[]>, default: () => [] },
+		/** Wie viele Anhänge diese Person gemeldet hat und deshalb nicht mehr sieht. */
+		hidden: { type: Number, default: 0 },
 		members: { type: Array as PropType<Member[]>, required: true },
 	},
 
@@ -263,6 +268,7 @@ export default defineComponent({
 	},
 
 	methods: {
+		n,
 		t,
 
 		/**

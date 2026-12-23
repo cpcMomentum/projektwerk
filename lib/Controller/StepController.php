@@ -13,6 +13,7 @@ use OCA\Projektwerk\Access\BoardAccess;
 use OCA\Projektwerk\Access\NotAMemberException;
 use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\AppInfo\Application;
+use OCA\Projektwerk\Service\BlockedWordException;
 use OCA\Projektwerk\Service\IdempotencyInProgressException;
 use OCA\Projektwerk\Service\IdempotencyMismatchException;
 use OCA\Projektwerk\Service\IdempotencyService;
@@ -171,7 +172,7 @@ class StepController extends Controller {
 		} catch (IdempotencyMismatchException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 		} catch (\InvalidArgumentException $e) {
-			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			return new JSONResponse(BlockedWordException::answer($e), Http::STATUS_BAD_REQUEST);
 		}
 	}
 }

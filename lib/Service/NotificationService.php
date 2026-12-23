@@ -15,6 +15,7 @@ use OCA\Projektwerk\Db\CommentMapper;
 use OCA\Projektwerk\Db\MailOutbox;
 use OCA\Projektwerk\Db\NotifyPref;
 use OCA\Projektwerk\Db\NotifyPrefMapper;
+use OCA\Projektwerk\Db\Report;
 use OCA\Projektwerk\Db\StepMapper;
 use OCA\Projektwerk\Db\Ticket;
 use OCA\Projektwerk\Db\TicketMapper;
@@ -72,6 +73,7 @@ class NotificationService {
 		// Hinten angehängt (siehe oben): beantwortet „sieht diese Person den
 		// Vorgang" über die eine Sichtbarkeitsregel.
 		private TicketMapper $tickets,
+		private BlockService $blocks,
 	) {
 	}
 
@@ -138,6 +140,13 @@ class NotificationService {
 	 */
 	private function greift(Ticket $ticket, string $recipientUid, string $actorUid, string $event): bool {
 		if (!$this->darfBenachrichtigtWerden($ticket, $recipientUid, $actorUid)) {
+			return false;
+		}
+
+		// Wer die schreibende Person blockiert hat, hört von deren Kommentaren und Erwähnungen nichts;
+		// Zuweisungen kommen weiter an, sonst bliebe Arbeit liegen.
+		if (in_array($event, [MailOutbox::EVENT_COMMENT_ADDED, MailOutbox::EVENT_COMMENT_MENTION], true)
+			&& isset($this->blocks->blockedBy($recipientUid)[$actorUid])) {
 			return false;
 		}
 
@@ -253,6 +262,40 @@ class NotificationService {
 		}
 
 		return $vorgemerkt;
+	}
+
+	/**
+	 * Eine Meldung ankündigen, nur über die Glocke und ohne jeden Inhalt.
+	 *
+	 * Der Glocken-Schalter gilt hier nicht: Eine Meldung, die niemanden erreicht, wäre keine.
+	 *
+	 * @param list<string> $recipientUids
+	 */
+	public function announceReport(Report $report, int $boardId, array $recipientUids): void {
+		foreach ($recipientUids as $uid) {
+			try {
+				$eintrag = $this->notifications->createNotification();
+				$eintrag->setApp(Application::APP_ID)
+					->setUser($uid)
+					->setDateTime(new \DateTime())
+					->setObject(Notifier::OBJECT_REPORT, (string)$report->getId())
+					->setSubject(Notifier::SUBJECT_REPORT, ['boardId' => $report->getAudience() === Report::AUDIENCE_ADMINS ? 0 : $boardId]);
+				$this->notifications->notify($eintrag);
+			} catch (\Throwable $e) {
+				$this->logger->warning('ProjektWerk: Hinweis auf eine Meldung fehlgeschlagen', ['exception' => $e]);
+			}
+		}
+	}
+
+	/** Bearbeitet: Der Hinweis verschwindet bei allen, die ihn bekommen haben. */
+	public function withdrawReport(int $reportId): void {
+		try {
+			$eintrag = $this->notifications->createNotification();
+			$eintrag->setApp(Application::APP_ID)->setObject(Notifier::OBJECT_REPORT, (string)$reportId);
+			$this->notifications->markProcessed($eintrag);
+		} catch (\Throwable $e) {
+			$this->logger->warning('ProjektWerk: Hinweis auf eine Meldung nicht zurückgezogen', ['exception' => $e]);
+		}
 	}
 
 	/**

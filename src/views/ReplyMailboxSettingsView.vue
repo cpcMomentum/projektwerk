@@ -47,6 +47,8 @@
 					<WerkPlusSettings @changed="lizenzGeaendert" />
 				</div>
 
+				<ModerationSettings v-if="activeSection === 'meldungen'" />
+
 				<AiAccessSettings v-show="activeSection === 'ki'" ref="ki" />
 
 				<div v-show="activeSection === 'antworten'" class="pw-settings-card">
@@ -226,10 +228,12 @@ import AlertIcon from 'vue-material-design-icons/AlertCircleOutline.vue'
 import CheckIcon from 'vue-material-design-icons/CheckCircleOutline.vue'
 import DomainIcon from 'vue-material-design-icons/Domain.vue'
 import EmailArrowLeftOutlineIcon from 'vue-material-design-icons/EmailArrowLeftOutline.vue'
+import FlagOutlineIcon from 'vue-material-design-icons/FlagOutline.vue'
 import KeyOutlineIcon from 'vue-material-design-icons/KeyOutline.vue'
 import LanConnectIcon from 'vue-material-design-icons/LanConnect.vue'
 import RobotOutlineIcon from 'vue-material-design-icons/RobotOutline.vue'
 import AiAccessSettings from '@/components/AiAccessSettings.vue'
+import ModerationSettings from '@/components/ModerationSettings.vue'
 import PwSettingsNav from '@/components/PwSettingsNav.vue'
 import WerkPlusSettings from '@/components/WerkPlusSettings.vue'
 import { ownCompany, saveOwnCompany } from '@/services/ownCompany'
@@ -251,11 +255,12 @@ import { showFailure, showSuccess } from '@/services/toast'
 export default defineComponent({
 	name: 'ReplyMailboxSettingsView',
 
-	components: { AiAccessSettings, AlertIcon, CheckIcon, LanConnectIcon, NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcTextField, PwSettingsNav, WerkPlusSettings },
+	components: { AiAccessSettings, AlertIcon, CheckIcon, LanConnectIcon, ModerationSettings, NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcTextField, PwSettingsNav, WerkPlusSettings },
 
 	data() {
 		return {
-			activeSection: 'firma',
+			// Der Glockenhinweis auf eine Meldung führt direkt in den Bereich.
+			activeSection: this.$route?.query.bereich === 'meldungen' ? 'meldungen' : 'firma',
 			/** Das Eingabefeld der eigenen Firma, bis es gespeichert wird. */
 			firmaEntwurf: ownCompany.value,
 			busy: false,
@@ -297,6 +302,7 @@ export default defineComponent({
 					items: [
 						{ key: 'antworten', label: t('projektwerk', 'Antworten per E-Mail'), icon: EmailArrowLeftOutlineIcon },
 						{ key: 'ki', label: t('projektwerk', 'KI-Zugriff'), icon: RobotOutlineIcon },
+						{ key: 'meldungen', label: t('projektwerk', 'Meldungen und Wortsperre'), icon: FlagOutlineIcon },
 					],
 				},
 				{

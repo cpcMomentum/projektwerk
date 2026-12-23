@@ -210,11 +210,51 @@ class TicketMapper extends QBMapper {
 	}
 
 	/**
+	 * Wie {@see findVisibleAnywhere()}, aber auch gelöschte Vorgänge: Löschen darf eine Meldung nicht ins Leere laufen lassen.
+	 *
+	 * @throws DoesNotExistException
+	 */
+	public function findVisibleForReport(string $userId, int $ticketId): Ticket {
+		$qb = $this->db->getQueryBuilder();
+		$qb->from($this->tableName, self::T);
+		$this->scope->apply($qb, self::T, $userId, null, true);
+		$qb->select(self::T . '.*')
+			->andWhere($qb->expr()->eq(
+				self::T . '.id',
+				$qb->createNamedParameter($ticketId, IQueryBuilder::PARAM_INT),
+			));
+
+		return $this->findEntity($qb);
+	}
+
+	/**
 	 * Suche nach Titel, Beschreibung oder Nummer über alle Boards, die der Betrachter sehen darf; Grundlage für Suche, Smart Picker und search_tickets.
 	 *
 	 * @return Ticket[]
 	 */
 	public function findVisibleMatching(string $userId, string $term, int $limit, ?int $boardId = null, ?int $projectId = null, bool $includeClosed = true, int $offset = 0): array {
+		$qb = $this->matchingQuery($userId, $term, $boardId, $projectId, $includeClosed);
+		$qb->select(self::T . '.*')
+			->orderBy(self::T . '.updated_at', 'DESC')
+			->addOrderBy(self::T . '.id', 'DESC')
+			->setFirstResult($offset)
+			->setMaxResults($limit);
+
+		return $this->findEntities($qb);
+	}
+
+	/** How many tickets {@see findVisibleMatching()} would find without paging; same scope, same filters. */
+	public function countVisibleMatching(string $userId, string $term, ?int $boardId = null, ?int $projectId = null, bool $includeClosed = true): int {
+		$qb = $this->matchingQuery($userId, $term, $boardId, $projectId, $includeClosed);
+		$qb->select($qb->func()->count(self::T . '.id', 'n'));
+		$result = $qb->executeQuery();
+		$count = (int)$result->fetchOne();
+		$result->closeCursor();
+
+		return $count;
+	}
+
+	private function matchingQuery(string $userId, string $term, ?int $boardId, ?int $projectId, bool $includeClosed): IQueryBuilder {
 		$qb = $this->scopedQuery($userId, $boardId);
 		$like = $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($term) . '%');
 		$match = $qb->expr()->orX(
@@ -233,14 +273,7 @@ class TicketMapper extends QBMapper {
 			$match->add($qb->expr()->eq(self::T . '.number', $qb->createNamedParameter((int)$number, IQueryBuilder::PARAM_INT)));
 		}
 
-		$qb->select(self::T . '.*')
-			->andWhere($match)
-			->orderBy(self::T . '.updated_at', 'DESC')
-			->addOrderBy(self::T . '.id', 'DESC')
-			->setFirstResult($offset)
-			->setMaxResults($limit);
-
-		return $this->findEntities($qb);
+		return $qb->andWhere($match);
 	}
 
 	/**

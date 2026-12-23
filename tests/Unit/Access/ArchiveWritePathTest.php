@@ -22,6 +22,8 @@ class ArchiveWritePathTest extends TestCase {
 	private const OPEN_IN_ARCHIVE = [
 		'board#setPin',
 		'ticket#read',
+		'report#create',
+		'report#resolve',
 		'settings#archiveBoard',
 		'settings#archiveProject',
 		'settings#deleteBoard',

@@ -706,10 +706,10 @@ export const useBoardStore = defineStore('board', {
 			this.addTicket(detail.ticket)
 			if (this.counts !== null) {
 				this.counts = {
-					comments: { ...this.counts.comments, [id]: detail.comments.length },
+					comments: { ...this.counts.comments, [id]: detail.comments.length + (detail.hidden?.comments ?? 0) },
 					steps: { ...this.counts.steps, [id]: detail.steps.length },
 					stepsDone: { ...this.counts.stepsDone, [id]: detail.steps.filter((step) => step.done).length },
-					attachments: { ...this.counts.attachments, [id]: detail.attachments.length },
+					attachments: { ...this.counts.attachments, [id]: detail.attachments.length + (detail.hidden?.attachments ?? 0) },
 					collaborators: { ...this.counts.collaborators, [id]: detail.collaborators.length },
 				}
 			}

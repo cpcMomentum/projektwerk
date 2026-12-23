@@ -14,13 +14,18 @@ use OCA\Projektwerk\Access\TicketScope;
 use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\Access\WaitStateCalculator;
 use OCA\Projektwerk\AppInfo\Application;
+use OCA\Projektwerk\Controller\AttachmentController;
+use OCA\Projektwerk\Controller\BlockController;
 use OCA\Projektwerk\Controller\BoardController;
 use OCA\Projektwerk\Controller\DeepLinkController;
 use OCA\Projektwerk\Controller\MemberSearchController;
 use OCA\Projektwerk\Controller\OverviewController;
+use OCA\Projektwerk\Controller\ReportController;
+use OCA\Projektwerk\Controller\SearchController;
 use OCA\Projektwerk\Controller\SettingsController;
 use OCA\Projektwerk\Controller\TaskController;
 use OCA\Projektwerk\Controller\TicketController;
+use OCA\Projektwerk\Controller\UnreadController;
 use OCA\Projektwerk\Db\AttachmentMapper;
 use OCA\Projektwerk\Db\BoardMapper;
 use OCA\Projektwerk\Db\ColumnMapper;
@@ -53,6 +58,8 @@ use OCA\Projektwerk\Mcp\Tools\ListColumns;
 use OCA\Projektwerk\Mcp\Tools\ListMembers;
 use OCA\Projektwerk\Mcp\Tools\ListTickets;
 use OCA\Projektwerk\Mcp\Tools\SearchTickets;
+use OCA\Projektwerk\Service\AttachmentService;
+use OCA\Projektwerk\Service\BlockService;
 use OCA\Projektwerk\Service\BoardPinService;
 use OCA\Projektwerk\Service\BoardReadModel;
 use OCA\Projektwerk\Service\BoardService;
@@ -63,6 +70,7 @@ use OCA\Projektwerk\Service\MemberService;
 use OCA\Projektwerk\Service\NotifyPrefService;
 use OCA\Projektwerk\Service\ProjectFolderService;
 use OCA\Projektwerk\Service\ProjectLogService;
+use OCA\Projektwerk\Service\ReportService;
 use OCA\Projektwerk\Service\StepService;
 use OCA\Projektwerk\Service\TicketDependencyService;
 use OCA\Projektwerk\Service\TicketReadModel;
@@ -72,7 +80,9 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\Config\IUserConfig;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\Files\NotPermittedException;
 use OCP\IAppConfig;
+use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserManager;
 use OCP\L10N\IFactory;
@@ -268,7 +278,9 @@ class LeakMatrixTest extends IntegrationTestCase {
 		'MemberMapper::findForUserBoards' => 'testMemberNamesCoverOnlyMyOwnBoards',
 		'TicketMapper::findVisibleWithMyOpenSteps' => 'testMyStepsNeverWidensBeyondTheVisibleSet',
 		'TicketMapper::findVisibleAnywhere' => 'testDeepLinkLookupMatchesTheVisibleSet',
+		'TicketMapper::findVisibleForReport' => 'testDeepLinkLookupMatchesTheVisibleSet',
 		'TicketMapper::findVisibleMatching' => 'testSearchNeverWidensBeyondTheVisibleSet',
+		'TicketMapper::countVisibleMatching' => 'testSearchEndpointMatchesTheVisibleSet',
 		'TicketMapper::findForRestore' => 'testRestoreLookupIsScopedToBoardAndOwningRole',
 		'TicketMapper::countVisibleInBoard' => 'testCountersNeverCountWhatIsHidden',
 		'TicketMapper::findLastPositionInColumn' => 'testLastPositionIsTheSameForEveryViewer',
@@ -312,6 +324,13 @@ class LeakMatrixTest extends IntegrationTestCase {
 		'NotifyPrefMapper::findForUser' => 'testChannelPreferencesAreScopedToTheirOwner',
 		'TicketReadMapper::findSeenForTickets' => 'testReadStateIsScopedToItsOwner',
 		'IdemKeyMapper::findForUser' => 'testIdempotencyKeysAreScopedToTheirOwner',
+		'BlockMapper::findForUser' => 'testTheBlockListIsScopedToItsOwner',
+		'ReportMapper::findOneForManagers' => 'testReportsReachOnlyManagementOfTheProject',
+		'ReportMapper::findForManagers' => 'testReportsReachOnlyManagementOfTheProject',
+		'ReportMapper::findForAdmins' => 'testAReportOnATicketNoManagerSeesStaysHiddenFromManagers',
+		'ReportMapper::findOpenForAnyManager' => 'testAReportOnATicketNoManagerSeesStaysHiddenFromManagers',
+		'ReportMapper::findOpenDuplicate' => 'testReportsReachOnlyManagementOfTheProject',
+		'ReportMapper::findReportedBy' => 'testReportsReachOnlyManagementOfTheProject',
 	];
 
 	/**
@@ -334,8 +353,13 @@ class LeakMatrixTest extends IntegrationTestCase {
 		'notifyPref#index' => 'testEveryViewerSeesOnlyTheirOwnChannelSwitches',
 		'privateFolder#index' => 'testThePrivateFolderPathIsScopedToItsOwner',
 		'githubToken#index' => 'testTheGithubTokenPresenceIsScopedToItsOwner',
+		'block#index' => 'testTheBlockListIsScopedToItsOwner',
+		'report#index' => 'testReportsReachOnlyManagementOfTheProject',
 		'task#index' => 'testTaskEndpointMatchesTheVisibleSetAcrossBoards',
 		'overview#index' => 'testOverviewEndpointMatchesTheVisibleSetAcrossBoards',
+		'search#index' => 'testSearchEndpointMatchesTheVisibleSet',
+		'unread#index' => 'testUnreadEndpointCountsOnlyWhatTheViewerMaySee',
+		'attachment#download' => 'testAttachmentDownloadFollowsTheTicketVisibility',
 	];
 
 	/**
@@ -654,6 +678,63 @@ class LeakMatrixTest extends IntegrationTestCase {
 	 * seinen eigenen** Stand, und der Endpunkt verrät ohnehin nur, OB ein Token
 	 * hinterlegt ist, nie den Token selbst.
 	 */
+	public function testTheBlockListIsScopedToItsOwner(): void {
+		$blocks = Server::get(BlockService::class);
+		$blocks->block(self::DIRK, self::BERT);
+
+		$this->assertSame([self::BERT], array_column($this->blockController(self::DIRK)->index()->getData(), 'userId'));
+		foreach ([self::ANNA, self::BERT, self::CARLA, self::FREMD] as $uid) {
+			$this->assertSame([], $this->blockController($uid)->index()->getData(), $uid);
+		}
+	}
+
+	private function blockController(string $userId): BlockController {
+		return new BlockController(Server::get(IRequest::class), Server::get(BlockService::class), $userId);
+	}
+
+	public function testReportsReachOnlyManagementOfTheProject(): void {
+		$reports = Server::get(ReportService::class);
+		$ticketId = $this->fixture->ticketIds['public/bert'];
+		$first = $reports->create($this->contextFor(self::CARLA), 'ticket', $ticketId, null, null, 'spam', null);
+		$again = $reports->create($this->contextFor(self::CARLA), 'ticket', $ticketId, null, null, 'hate', null);
+		$this->assertSame($first->getId(), $again->getId(), 'Zweimal gemeldet bleibt eine offene Meldung.');
+
+		$erwartet = [
+			self::ANNA => Http::STATUS_OK,
+			self::BERT => Http::STATUS_FORBIDDEN,
+			self::CARLA => Http::STATUS_FORBIDDEN,
+			self::DIRK => Http::STATUS_FORBIDDEN,
+			self::FREMD => Http::STATUS_NOT_FOUND,
+		];
+		foreach ($erwartet as $userId => $status) {
+			$response = $this->reportController($userId)->index($this->fixture->boardId);
+			$this->assertSame($status, $response->getStatus(), $userId);
+			if ($status === Http::STATUS_OK) {
+				$this->assertSame(['public/bert'], array_map(static fn (array $r): string => $r['ticket']['title'], $response->getData()));
+			}
+		}
+
+		$erna = $this->fixture->contextFor(LeakMatrixFixture::ERNA, $this->fixture->otherBoardId);
+		$this->assertSame([], $reports->listForManager($erna), 'Ein fremdes Projekt sieht nichts.');
+		$this->expectException(DoesNotExistException::class);
+		$reports->resolveAsManager($erna, (int)$first->getId(), 'dismiss');
+	}
+
+	/** Die Projektverwaltung sieht interne Vorgänge der Kundenseite nicht und darf auch über eine Meldung nichts davon erfahren. */
+	public function testAReportOnATicketNoManagerSeesStaysHiddenFromManagers(): void {
+		$reports = Server::get(ReportService::class);
+		$report = $reports->create($this->contextFor(self::DIRK), 'ticket', $this->fixture->ticketIds['internal/carla'], null, null, 'illegal', null);
+
+		$this->assertSame('admins', $report->getAudience());
+		$this->assertSame([], $this->reportController(self::ANNA)->index($this->fixture->boardId)->getData());
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->reportController(self::ANNA)->resolve($this->fixture->boardId, (int)$report->getId(), 'dismiss')->getStatus());
+		$this->assertContains((int)$report->getId(), array_column($reports->listForAdmin('admin'), 'id'));
+	}
+
+	private function reportController(string $userId): ReportController {
+		return new ReportController(Server::get(IRequest::class), Server::get(BoardAccess::class), Server::get(ReportService::class), $this->createStub(IL10N::class), $userId);
+	}
+
 	public function testTheGithubTokenPresenceIsScopedToItsOwner(): void {
 		$github = Server::get(GithubService::class);
 
@@ -2110,14 +2191,17 @@ class LeakMatrixTest extends IntegrationTestCase {
 						$tickets->findVisibleAnywhere($userId, $ticketId)->getTitle(),
 						$userId . ' / ' . $label,
 					);
+					$this->assertSame($label, $tickets->findVisibleForReport($userId, $ticketId)->getTitle());
 					continue;
 				}
 
-				try {
-					$tickets->findVisibleAnywhere($userId, $ticketId);
-					$this->fail($userId . ' erreicht ' . $label . ' ueber den Deep-Link-Pfad.');
-				} catch (DoesNotExistException) {
-					$this->addToAssertionCount(1);
+				foreach (['findVisibleAnywhere', 'findVisibleForReport'] as $path) {
+					try {
+						$tickets->$path($userId, $ticketId);
+						$this->fail($userId . ' erreicht ' . $label . ' ueber ' . $path . '.');
+					} catch (DoesNotExistException) {
+						$this->addToAssertionCount(1);
+					}
 				}
 			}
 		}
@@ -2332,6 +2416,198 @@ class LeakMatrixTest extends IntegrationTestCase {
 		sort($ids);
 
 		return $ids;
+	}
+
+	/**
+	 * Seiten und Filter an „Meine Aufgaben" (mobile Schnittstelle): Wer in
+	 * Seiten blättert, sieht zusammen genau die Menge ohne Seiten — nie mehr.
+	 */
+	public function testTaskEndpointPagesNeverWidenTheVisibleSet(): void {
+		foreach ([self::ANNA, self::BERT, self::CARLA, self::DIRK] as $userId) {
+			$tickets = [];
+			$stepTickets = [];
+			for ($offset = 0, $more = true; $more && $offset < 20; $offset++) {
+				$data = $this->taskController($userId)->index(1, $offset)->getData();
+
+				$this->assertSame(count(self::MY_TASKS_OPEN[$userId]), $data['page']['tickets']['total'], $userId . ': Gesamtzahl der Tickets');
+				$this->assertSame(count(self::MY_STEPS_OPEN[$userId]), $data['page']['stepTickets']['total'], $userId . ': Gesamtzahl der Schritt-Vorgänge');
+				$tickets = [...$tickets, ...$data['tickets']];
+				$stepTickets = [...$stepTickets, ...$data['stepTickets']];
+
+				$ids = array_map(static fn ($t): int => (int)$t->getId(), $data['stepTickets']);
+				foreach ($data['steps'] as $step) {
+					$this->assertContains((int)$step->getTicketId(), $ids, $userId . ': Ein Schritt kommt ohne seinen Vorgang auf dieselbe Seite.');
+				}
+				$more = $data['page']['tickets']['hasMore'] || $data['page']['stepTickets']['hasMore'];
+			}
+
+			$this->assertTicketLabels(self::MY_TASKS_OPEN[$userId], $tickets, $userId . ': alle Seiten, Tickets');
+			$this->assertTicketLabels(self::MY_STEPS_OPEN[$userId], $stepTickets, $userId . ': alle Seiten, Schritt-Vorgänge');
+		}
+	}
+
+	public function testTaskEndpointBoardFilterNarrowsButNeverWidens(): void {
+		$bert = $this->taskController(self::BERT)->index(null, 0, $this->fixture->otherBoardId)->getData();
+		$this->assertTicketLabels(['b:internal/bert'], $bert['tickets'], 'Bert, nur Zweitboard: Tickets');
+		$this->assertTicketLabels(['b:public/erna'], $bert['stepTickets'], 'Bert, nur Zweitboard: Schritte');
+
+		// Ein Board, in dem die Person nicht Mitglied ist: leer, kein 404, kein Unterschied zu einem unbekannten Board.
+		$anna = $this->taskController(self::ANNA)->index(null, 0, $this->fixture->otherBoardId);
+		$this->assertSame(Http::STATUS_OK, $anna->getStatus());
+		$this->assertSame([], $anna->getData()['tickets']);
+		$this->assertSame([], $anna->getData()['stepTickets']);
+		$this->assertSame($anna->getData()['tickets'], $this->taskController(self::ANNA)->index(null, 0, 999999)->getData()['tickets']);
+	}
+
+	public function testTaskEndpointIncludesClosedOnlyWhenAsked(): void {
+		foreach (self::MY_TASKS_WITH_CLOSED as $userId => $expected) {
+			if ($userId === self::FREMD) {
+				continue;
+			}
+			$this->assertTicketLabels($expected, $this->taskController($userId)->index(null, 0, null, true)->getData()['tickets'], $userId . ': mit Geschlossenem');
+			$this->assertTicketLabels(self::MY_TASKS_OPEN[$userId], $this->taskController($userId)->index()->getData()['tickets'], $userId . ': ohne Geschlossenes bleibt Vorgabe');
+		}
+	}
+
+	/**
+	 * Die REST-Suche der mobilen App: dieselbe Menge wie `findVisibleMatching`
+	 * und wie das MCP-Werkzeug — nie mehr als die sichtbaren Vorgänge.
+	 */
+	public function testSearchEndpointMatchesTheVisibleSet(): void {
+		foreach (self::VISIBLE as $userId => $expected) {
+			if ($userId === self::BERT) {
+				$expected = [...$expected, 'b:public/erna', 'b:internal/bert'];
+			}
+
+			$response = $this->searchController($userId)->index('/', null, null, true, 100, 0);
+			$this->assertSame(Http::STATUS_OK, $response->getStatus(), $userId);
+			$ids = array_column($response->getData(), 'id');
+			$this->assertSame($this->fixture->idsFor($expected), $this->sorted($ids), $userId . ': Suchergebnis');
+			$this->assertSame((string)count($expected), $response->getHeaders()['X-Total-Count'], $userId . ': Gesamtzahl nur der sichtbaren');
+		}
+
+		// Seiten ergeben zusammen dieselbe Menge, die letzte meldet kein „mehr".
+		$all = [];
+		for ($offset = 0, $more = true; $more && $offset < 20; $offset += 2) {
+			$data = $this->searchController(self::ANNA)->index('/', null, null, true, 2, $offset)->getData();
+			$all = [...$all, ...array_column($data, 'id')];
+			$more = count($all) < count(self::VISIBLE[self::ANNA]);
+		}
+		$this->assertSame($this->fixture->idsFor(self::VISIBLE[self::ANNA]), $this->sorted($all), 'Anna, seitenweise');
+
+		// Ein Board, in dem man nicht Mitglied ist, antwortet wie ein unbekanntes.
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->searchController(self::ANNA)->index('/', $this->fixture->otherBoardId)->getStatus());
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->searchController(self::ANNA)->index('/', 999999)->getStatus());
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->searchController(self::ANNA)->index('  ')->getStatus());
+	}
+
+	public function testSearchEndpointNarrowsByClosedStateAndProjectButNeverWidens(): void {
+		foreach ([self::ANNA, self::BERT, self::CARLA] as $userId) {
+			$all = array_column($this->searchController($userId)->index('/', null, null, true, 100, 0)->getData(), 'id');
+			$open = array_column($this->searchController($userId)->index('/', null, null, false, 100, 0)->getData(), 'id');
+			$this->assertSame([], array_values(array_diff($open, $all)), $userId . ': offen ist Teilmenge');
+			$this->assertLessThan(count($all), count($open), $userId . ': Geschlossenes fällt weg');
+
+			foreach ([$this->fixture->projectId, $this->fixture->otherProjectId] as $projectId) {
+				$inProject = array_column($this->searchController($userId)->index('/', null, $projectId, true, 100, 0)->getData(), 'id');
+				$this->assertSame([], array_values(array_diff($inProject, $all)), $userId . ': Projektfilter erweitert nie');
+			}
+		}
+
+		$foreign = $this->searchController(self::ANNA)->index('/', null, $this->fixture->otherProjectId, true, 100, 0)->getData();
+		$this->assertSame([], $foreign, 'Anna sieht im fremden Projekt nichts');
+	}
+
+	/**
+	 * Der Zähler „ungelesen": zählt nur Offenes, nur Fremdes, nur Sichtbares —
+	 * und je Board getrennt.
+	 */
+	public function testUnreadEndpointCountsOnlyWhatTheViewerMaySee(): void {
+		$a = $this->fixture->boardId;
+		$b = $this->fixture->otherBoardId;
+		$expected = [
+			self::ANNA => [2, [$a => 2]],
+			self::BERT => [3, [$a => 2, $b => 1]],
+			self::CARLA => [2, [$a => 2]],
+			self::DIRK => [3, [$a => 3]],
+			self::FREMD => [0, []],
+		];
+
+		foreach ($expected as $userId => [$count, $byBoard]) {
+			$response = $this->unreadController($userId)->index();
+			$this->assertSame(Http::STATUS_OK, $response->getStatus(), $userId);
+			$this->assertSame($count, $response->getData()['tickets'], $userId . ': Gesamtzahl');
+			$this->assertSame(
+				$byBoard,
+				array_column($response->getData()['boards'], 'count', 'boardId'),
+				$userId . ': je Board',
+			);
+		}
+
+		Server::get(TicketReadMapper::class)->markSeen(self::ANNA, $this->fixture->ticketIds['public/bert']);
+		$this->assertSame(1, $this->unreadController(self::ANNA)->index()->getData()['tickets'], 'Anna nach dem Lesen');
+	}
+
+	/**
+	 * Der Download folgt der Ticket-Sichtbarkeit: Ein verborgener Vorgang kommt
+	 * nie bis zur Datei, ein sichtbarer bis zu ihrer Auflösung (die Fixture hat
+	 * keine echten Dateien). Echte Dateien: AttachmentDownloadTest.
+	 */
+	public function testAttachmentDownloadFollowsTheTicketVisibility(): void {
+		$service = Server::get(AttachmentService::class);
+		$byLabel = [];
+		foreach (Server::get(AttachmentMapper::class)->findForTickets(array_values($this->fixture->ticketIds)) as $attachment) {
+			$byLabel[array_search((int)$attachment->getTicketId(), $this->fixture->ticketIds, true)] = (int)$attachment->getId();
+		}
+		$this->assertNotEmpty($byLabel);
+
+		foreach (self::VISIBLE as $userId => $visible) {
+			$viewer = $this->contextFor($userId);
+			foreach (array_keys(LeakMatrixFixture::TICKETS) as $label) {
+				$id = $byLabel[$label];
+				try {
+					$service->fileFor($viewer, $id);
+					$this->fail($userId . ' ' . $label . ': Die Fixture hat keine echte Datei, es darf nichts geliefert werden.');
+				} catch (DoesNotExistException) {
+					$this->assertNotContains($label, $visible, $userId . ': ' . $label . ' ist sichtbar, wurde aber als unbekannt verweigert.');
+				} catch (NotPermittedException) {
+					$this->assertContains($label, $visible, $userId . ': ' . $label . ' ist verborgen und kam trotzdem bis zur Datei.');
+				}
+			}
+		}
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->attachmentController(self::FREMD)->download($this->fixture->boardId, $byLabel['public/anna'])->getStatus());
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->attachmentController(self::ANNA)->download($this->fixture->boardId, 999999)->getStatus());
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->attachmentController(self::CARLA)->download($this->fixture->boardId, $byLabel['internal/anna'])->getStatus());
+	}
+
+	private function searchController(string $userId): SearchController {
+		return new SearchController(
+			$this->createStub(IRequest::class),
+			Server::get(\OCA\Projektwerk\Service\TicketSearchService::class),
+			Server::get(BoardAccess::class),
+			$userId,
+		);
+	}
+
+	private function unreadController(string $userId): UnreadController {
+		return new UnreadController(
+			$this->createStub(IRequest::class),
+			Server::get(TicketReadModel::class),
+			Server::get(BoardMapper::class),
+			$userId,
+		);
+	}
+
+	private function attachmentController(string $userId): AttachmentController {
+		return new AttachmentController(
+			$this->createStub(IRequest::class),
+			Server::get(AttachmentService::class),
+			Server::get(BoardAccess::class),
+			Server::get(IdempotencyService::class),
+			$userId,
+			Server::get(IFactory::class)->get('projektwerk'),
+		);
 	}
 
 	/**

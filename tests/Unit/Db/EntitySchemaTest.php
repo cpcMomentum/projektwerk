@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Projektwerk\Tests\Unit\Db;
 
 use OCA\Projektwerk\Db\Attachment;
+use OCA\Projektwerk\Db\Block;
 use OCA\Projektwerk\Db\Board;
 use OCA\Projektwerk\Db\Column;
 use OCA\Projektwerk\Db\Comment;
@@ -20,6 +21,7 @@ use OCA\Projektwerk\Db\Member;
 use OCA\Projektwerk\Db\NotifyPref;
 use OCA\Projektwerk\Db\Project;
 use OCA\Projektwerk\Db\ProjectLog;
+use OCA\Projektwerk\Db\Report;
 use OCA\Projektwerk\Db\Step;
 use OCA\Projektwerk\Db\Ticket;
 use OCA\Projektwerk\Db\TicketDep;
@@ -82,6 +84,8 @@ class EntitySchemaTest extends TestCase {
 			'pwerk_ticket_log' => TicketLog::class,
 			'pwerk_project_log' => ProjectLog::class,
 			'pwerk_file_links' => FileLink::class,
+			'pwerk_reports' => Report::class,
+			'pwerk_blocks' => Block::class,
 		];
 	}
 
@@ -107,7 +111,7 @@ class EntitySchemaTest extends TestCase {
 			array_diff($tables, array_keys(self::entitiesByTable())),
 			'Migration legt eine Tabelle an, zu der kein Entity registriert ist.',
 		);
-		$this->assertCount(17, $tables, 'pwerk_file_links aus Migration 31. Zehn Tabellen aus Migration 1, pwerk_reads aus Migration 7 (#79), pwerk_projects aus Migration 13 (#246), pwerk_idem aus Migration 25 (#400), pwerk_ticket_deps aus Migration 26 (#346), pwerk_ticket_log aus Migration 27 (#397), pwerk_project_log aus Migration 30.');
+		$this->assertCount(19, $tables, 'pwerk_reports und pwerk_blocks aus Migration 35, pwerk_file_links aus Migration 31. Zehn Tabellen aus Migration 1, pwerk_reads aus Migration 7 (#79), pwerk_projects aus Migration 13 (#246), pwerk_idem aus Migration 25 (#400), pwerk_ticket_deps aus Migration 26 (#346), pwerk_ticket_log aus Migration 27 (#397), pwerk_project_log aus Migration 30.');
 	}
 
 	public function testEntityFieldsMatchMigrationColumns(): void {

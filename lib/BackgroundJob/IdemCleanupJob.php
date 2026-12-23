@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace OCA\Projektwerk\BackgroundJob;
 
 use OCA\Projektwerk\Db\IdemKeyMapper;
+use OCA\Projektwerk\Db\ReportMapper;
+use OCA\Projektwerk\Service\ReportService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
 
@@ -23,6 +25,8 @@ class IdemCleanupJob extends TimedJob {
 	public function __construct(
 		ITimeFactory $time,
 		private IdemKeyMapper $keys,
+		private ReportMapper $reports,
+		private ReportService $reportService,
 	) {
 		parent::__construct($time);
 
@@ -33,5 +37,7 @@ class IdemCleanupJob extends TimedJob {
 	protected function run($argument): void {
 		$cutoff = $this->time->getDateTime('-' . self::AUFBEWAHRUNG_TAGE . ' days');
 		$this->keys->deleteOlderThan($cutoff);
+		$this->reports->deleteHandledBefore($cutoff);
+		$this->reportService->handOverOrphans();
 	}
 }

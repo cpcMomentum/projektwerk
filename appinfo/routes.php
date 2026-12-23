@@ -27,6 +27,11 @@ return [
 		// Der Einstieg (#76). Wie `task#index` ohne Board im Pfad — die Ansicht
 		// gehoert zu allen Projekten, nicht zu einem.
 		['name' => 'overview#index', 'url' => '/api/v1/overview', 'verb' => 'GET'],
+		// Mobile Schnittstelle (docs/mobile-api.md): Suche, Ungelesen-Zähler und
+		// Anhang-Download. Alle drei laufen durch die Sichtbarkeitsregel und
+		// stehen in der Leak-Matrix.
+		['name' => 'search#index', 'url' => '/api/v1/search', 'verb' => 'GET'],
+		['name' => 'unread#index', 'url' => '/api/v1/unread', 'verb' => 'GET'],
 
 		['name' => 'ticket#index', 'url' => '/api/v1/boards/{boardId}/tickets', 'verb' => 'GET'],
 		['name' => 'ticket#show', 'url' => '/api/v1/boards/{boardId}/tickets/{ticketId}', 'verb' => 'GET'],
@@ -80,13 +85,14 @@ return [
 		// ohne.
 		['name' => 'comment#destroy', 'url' => '/api/v1/boards/{boardId}/comments/{commentId}', 'verb' => 'DELETE'],
 
-		// Anhaenge. Zwei Schreibwege und **kein Leseweg**: Die Liste kommt ueber
-		// ticket#show mit, und die Datei selbst holt der Browser bei Nextcloud.
-		// Ein eigener Downloadweg waere ein zweiter Ort, an dem der
-		// Dateizugriff stimmen muesste.
+		// Anhaenge. Zwei Schreibwege; die Liste kommt ueber ticket#show mit. Die
+		// Datei holt der Browser bei Nextcloud, die mobile App ueber den
+		// Downloadweg: Er prueft die Sichtbarkeit des Vorgangs und danach den
+		// Dateizugriff der Person, beides, nie eines von beiden.
 		['name' => 'attachment#create', 'url' => '/api/v1/boards/{boardId}/tickets/{ticketId}/attachments', 'verb' => 'POST'],
 		// „destroy" loest die Verknuepfung — die Datei bleibt liegen, die App
 		// loescht nie (§5.18).
+		['name' => 'attachment#download', 'url' => '/api/v1/boards/{boardId}/attachments/{attachmentId}/download', 'verb' => 'GET'],
 		['name' => 'attachment#destroy', 'url' => '/api/v1/boards/{boardId}/attachments/{attachmentId}', 'verb' => 'DELETE'],
 		['name' => 'fileLink#create', 'url' => '/api/v1/boards/{boardId}/tickets/{ticketId}/links', 'verb' => 'POST'],
 		['name' => 'fileLink#destroy', 'url' => '/api/v1/boards/{boardId}/links/{linkId}', 'verb' => 'DELETE'],
@@ -202,6 +208,22 @@ return [
 		['name' => 'license#trial', 'url' => '/api/v1/admin/license/trial', 'verb' => 'POST'],
 		['name' => 'license#refresh', 'url' => '/api/v1/admin/license/refresh', 'verb' => 'POST'],
 		['name' => 'license#destroy', 'url' => '/api/v1/admin/license', 'verb' => 'DELETE'],
+		// Handy-Freigabe je Person (store-entitlement-v1), fuer jede angemeldete Person; die Admin-Routen oben bleiben admin-only.
+		['name' => 'mobileLicense#status', 'url' => '/api/v1/license/status', 'verb' => 'GET'],
+		['name' => 'mobileLicense#binding', 'url' => '/api/v1/license/store/binding', 'verb' => 'POST'],
+		['name' => 'mobileLicense#refresh', 'url' => '/api/v1/license/store/refresh', 'verb' => 'POST'],
+
+		// Inhalte melden und Personen für sich ausblenden.
+		['name' => 'report#create', 'url' => '/api/v1/boards/{boardId}/reports', 'verb' => 'POST'],
+		['name' => 'report#index', 'url' => '/api/v1/boards/{boardId}/reports', 'verb' => 'GET'],
+		['name' => 'report#resolve', 'url' => '/api/v1/boards/{boardId}/reports/{reportId}/resolve', 'verb' => 'POST'],
+		['name' => 'block#index', 'url' => '/api/v1/blocks', 'verb' => 'GET'],
+		['name' => 'block#create', 'url' => '/api/v1/blocks', 'verb' => 'POST'],
+		['name' => 'block#remove', 'url' => '/api/v1/blocks', 'verb' => 'DELETE'],
+		// Meldungen, die keine Projektverwaltung sehen darf, und die Wortsperre; admin-only.
+		['name' => 'moderation#show', 'url' => '/api/v1/admin/moderation', 'verb' => 'GET'],
+		['name' => 'moderation#saveWords', 'url' => '/api/v1/admin/moderation/blocked-words', 'verb' => 'PUT'],
+		['name' => 'moderation#resolve', 'url' => '/api/v1/admin/moderation/reports/{reportId}/resolve', 'verb' => 'POST'],
 
 		// MCP-Endpunkt fuer KI-Werkzeuge, Bearer-Token statt Sitzung. Keine OCS-Route:
 		// MCP-Clients senden kein `OCS-APIRequest` und bekaemen 412.

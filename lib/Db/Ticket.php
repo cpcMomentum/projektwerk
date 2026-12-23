@@ -75,6 +75,8 @@ use OCP\DB\Types;
  * @method void setArchivedAt(?DateTime $archivedAt)
  * @method ?DateTime getDeletedAt()
  * @method void setDeletedAt(?DateTime $deletedAt)
+ * @method ?DateTime getModeratedAt()
+ * @method void setModeratedAt(?DateTime $moderatedAt)
  * @method int getVersion()
  * @method void setVersion(int $version)
  * @method ?string getLastEditorUserId()
@@ -140,6 +142,8 @@ class Ticket extends Entity implements JsonSerializable {
 	 * nur, damit `TicketScope` geloeschte Vorgaenge aus jeder Abfrage nimmt.
 	 */
 	protected ?DateTime $deletedAt = null;
+	/** Nach einer Meldung entfernt; so ein Vorgang lässt sich nicht zurückholen, auch nicht, wenn die Meldung längst gelöscht ist. */
+	protected ?DateTime $moderatedAt = null;
 	protected ?int $version = null;
 	protected ?string $lastEditorUserId = null;
 	protected ?int $githubIssueNumber = null;
@@ -167,6 +171,7 @@ class Ticket extends Entity implements JsonSerializable {
 		$this->addType('closedOutcome', Types::STRING);
 		$this->addType('archivedAt', Types::DATETIME);
 		$this->addType('deletedAt', Types::DATETIME);
+		$this->addType('moderatedAt', Types::DATETIME);
 		$this->addType('version', Types::INTEGER);
 		$this->addType('lastEditorUserId', Types::STRING);
 		$this->addType('githubIssueNumber', Types::INTEGER);

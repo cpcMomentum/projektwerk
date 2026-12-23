@@ -13,6 +13,7 @@ use OCA\Projektwerk\Access\TicketScope;
 use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\AppInfo\Application;
 use OCA\Projektwerk\Db\ProjectLog;
+use OCA\Projektwerk\Db\Report;
 use OCA\Projektwerk\Db\TicketLog;
 use OCA\Projektwerk\Mcp\Core\McpKeyStore;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -83,6 +84,7 @@ class MemberLifecycleService {
 			$projekte = $this->projekteVon($userId);
 			$this->entferneMitgliedschaften($userId);
 			$this->entferneEinstellungen($userId);
+			$this->entferneMeldungenUndBlockierungen($userId);
 			// App-Schlüssel und Zugriffsliste des MCP-Zugangs gehen mit dem Konto.
 			$this->mcpKeys->deleteForUser($userId);
 
@@ -512,6 +514,34 @@ class MemberLifecycleService {
 		$qb->executeStatement();
 	}
 
+	/** Meldungen über die Person selbst gehen mit; Meldungen zu Inhalten bleiben ohne ihren Namen stehen, der Inhalt bleibt ja auch. */
+	private function entferneMeldungenUndBlockierungen(string $userId): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete('pwerk_blocks')
+			->where($qb->expr()->orX(
+				$qb->expr()->eq('user_id', $qb->createNamedParameter($userId)),
+				$qb->expr()->eq('blocked_user_id', $qb->createNamedParameter($userId)),
+			));
+		$qb->executeStatement();
+
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete('pwerk_reports')
+			->where($qb->expr()->eq('target_type', $qb->createNamedParameter(Report::TYPE_USER)))
+			->andWhere($qb->expr()->eq('target_user_id', $qb->createNamedParameter($userId)));
+		$qb->executeStatement();
+
+		foreach (['target_user_id', 'reporter_user_id', 'handled_by'] as $spalte) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->update('pwerk_reports')
+				->set($spalte, $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+				->where($qb->expr()->eq($spalte, $qb->createNamedParameter($userId)));
+			if ($spalte === 'reporter_user_id') {
+				$qb->set('note', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL));
+			}
+			$qb->executeStatement();
+		}
+	}
+
 	/**
 	 * Vorgänge samt allem entfernen, was an ihnen hängt; dieselben Tabellen für jeden Aufräumweg.
 	 *
@@ -521,7 +551,7 @@ class MemberLifecycleService {
 		$geloescht = 0;
 		// Blöcke wegen der Parametergrenze mancher Datenbanken.
 		foreach (array_chunk($ids, 1000) as $block) {
-			foreach (['pwerk_comments', 'pwerk_steps', 'pwerk_attachments', 'pwerk_file_links', 'pwerk_ticket_users', 'pwerk_reads', 'pwerk_mail_outbox', 'pwerk_ticket_log'] as $tabelle) {
+			foreach (['pwerk_comments', 'pwerk_steps', 'pwerk_attachments', 'pwerk_file_links', 'pwerk_ticket_users', 'pwerk_reads', 'pwerk_mail_outbox', 'pwerk_ticket_log', 'pwerk_reports'] as $tabelle) {
 				$qb = $this->db->getQueryBuilder();
 				$qb->delete($tabelle)
 					->where($qb->expr()->in('ticket_id', $qb->createNamedParameter($block, IQueryBuilder::PARAM_INT_ARRAY)));

@@ -110,6 +110,8 @@
 					</section>
 				</div>
 
+				<BlockedPeople v-if="activeSection === 'blockiert'" />
+
 				<!-- KI-Werkzeuge: nur sichtbar, wenn die Verwaltung den MCP-Zugang eingeschaltet hat und die Lizenz ihn freigibt. -->
 				<McpKeysSettings v-if="mcpSichtbar" v-show="activeSection === 'ki'" :initial="mcp as McpKeyList" />
 
@@ -249,6 +251,7 @@ import { t } from '@nextcloud/l10n'
 import { defineComponent } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
+import AccountCancelOutlineIcon from 'vue-material-design-icons/AccountCancelOutline.vue'
 import AlertIcon from 'vue-material-design-icons/AlertCircleOutline.vue'
 import BellOutlineIcon from 'vue-material-design-icons/BellOutline.vue'
 import CheckIcon from 'vue-material-design-icons/CheckCircleOutline.vue'
@@ -256,6 +259,7 @@ import FolderIcon from 'vue-material-design-icons/Folder.vue'
 import FolderOutlineIcon from 'vue-material-design-icons/FolderOutline.vue'
 import GithubIcon from 'vue-material-design-icons/Github.vue'
 import RobotOutlineIcon from 'vue-material-design-icons/RobotOutline.vue'
+import BlockedPeople from '@/components/BlockedPeople.vue'
 import FolderPicker from '@/components/FolderPicker.vue'
 import McpKeysSettings from '@/components/McpKeysSettings.vue'
 import PwSettingsNav from '@/components/PwSettingsNav.vue'
@@ -286,7 +290,7 @@ import { showFailure } from '@/services/toast'
 export default defineComponent({
 	name: 'MySettingsView',
 
-	components: { AlertIcon, CheckIcon, FolderIcon, FolderPicker, McpKeysSettings, NcButton, NcTextField, PwSettingsNav },
+	components: { AlertIcon, BlockedPeople, CheckIcon, FolderIcon, FolderPicker, McpKeysSettings, NcButton, NcTextField, PwSettingsNav },
 
 	data() {
 		return {
@@ -328,6 +332,7 @@ export default defineComponent({
 					items: [
 						{ key: 'benachrichtigungen', label: t('projektwerk', 'Benachrichtigungen'), icon: BellOutlineIcon },
 						{ key: 'dateien', label: t('projektwerk', 'Dateien'), icon: FolderOutlineIcon },
+						{ key: 'blockiert', label: t('projektwerk', 'Blockierte Personen'), icon: AccountCancelOutlineIcon },
 					],
 				},
 				{
