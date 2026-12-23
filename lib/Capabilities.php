@@ -40,7 +40,7 @@ class Capabilities implements ICapability {
 		$caps = [
 			'version' => $this->apps->getAppVersion(Application::APP_ID),
 			'api' => ['version' => self::API_VERSION],
-			'features' => ['tasks.paging', 'tasks.filter', 'search', 'attachments.download', 'unread', 'mobile_subscription'],
+			'features' => ['tasks.paging', 'tasks.filter', 'search', 'attachments.download', 'unread', 'mobile_subscription', 'moderation'],
 		];
 
 		$user = $this->session->getUser();

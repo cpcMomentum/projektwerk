@@ -23,6 +23,10 @@ class MobileApiContractTest extends TestCase {
 		'GET /api/v1/search',
 		'GET /api/v1/unread',
 		'GET /api/v1/boards/{boardId}/attachments/{attachmentId}/download',
+		'POST /api/v1/boards/{boardId}/reports',
+		'GET /api/v1/blocks',
+		'POST /api/v1/blocks',
+		'DELETE /api/v1/blocks',
 	];
 
 	private string $doc;
@@ -71,6 +75,15 @@ class MobileApiContractTest extends TestCase {
 	public function testTheDocumentExplainsHowToAuthenticate(): void {
 		foreach (['OCS-APIRequest', '/ocs/v1.php/cloud/capabilities', 'app password', 'Idempotency-Key', 'version'] as $needle) {
 			$this->assertStringContainsString($needle, $this->doc, $needle);
+		}
+	}
+
+	/** Nextcloud bindet den Anfragekörper über die Parameternamen; ein anderer Name käme still als leerer Wert an. */
+	public function testTheReportRouteTakesTheDocumentedFields(): void {
+		$names = array_map(static fn (\ReflectionParameter $p): string => $p->getName(), (new \ReflectionMethod(\OCA\Projektwerk\Controller\ReportController::class, 'create'))->getParameters());
+		$this->assertSame(['boardId', 'targetType', 'ticketId', 'targetId', 'targetUserId', 'reason', 'note'], $names);
+		foreach (array_slice($names, 1) as $name) {
+			$this->assertStringContainsString('`' . $name . '`', (string)file_get_contents(__DIR__ . '/../../docs/mobile-api.md'));
 		}
 	}
 }

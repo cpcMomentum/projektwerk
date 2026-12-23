@@ -56,7 +56,7 @@ class CapabilitiesTest extends TestCase {
 	public function testItListsEveryFeatureTheMobileAppAsksFor(): void {
 		$features = $this->capabilities()->getCapabilities()['projektwerk']['features'];
 
-		foreach (['tasks.paging', 'tasks.filter', 'search', 'attachments.download', 'unread', 'mobile_subscription'] as $feature) {
+		foreach (['tasks.paging', 'tasks.filter', 'search', 'attachments.download', 'unread', 'mobile_subscription', 'moderation'] as $feature) {
 			$this->assertContains($feature, $features);
 		}
 	}

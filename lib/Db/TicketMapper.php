@@ -210,6 +210,24 @@ class TicketMapper extends QBMapper {
 	}
 
 	/**
+	 * Wie {@see findVisibleAnywhere()}, aber auch gelöschte Vorgänge: Löschen darf eine Meldung nicht ins Leere laufen lassen.
+	 *
+	 * @throws DoesNotExistException
+	 */
+	public function findVisibleForReport(string $userId, int $ticketId): Ticket {
+		$qb = $this->db->getQueryBuilder();
+		$qb->from($this->tableName, self::T);
+		$this->scope->apply($qb, self::T, $userId, null, true);
+		$qb->select(self::T . '.*')
+			->andWhere($qb->expr()->eq(
+				self::T . '.id',
+				$qb->createNamedParameter($ticketId, IQueryBuilder::PARAM_INT),
+			));
+
+		return $this->findEntity($qb);
+	}
+
+	/**
 	 * Suche nach Titel, Beschreibung oder Nummer über alle Boards, die der Betrachter sehen darf; Grundlage für Suche, Smart Picker und search_tickets.
 	 *
 	 * @return Ticket[]

@@ -14,6 +14,7 @@ use OCA\Projektwerk\Access\NotAMemberException;
 use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\AppInfo\Application;
 use OCA\Projektwerk\Service\AttachmentService;
+use OCA\Projektwerk\Service\BlockedWordException;
 use OCA\Projektwerk\Service\IdempotencyInProgressException;
 use OCA\Projektwerk\Service\IdempotencyMismatchException;
 use OCA\Projektwerk\Service\IdempotencyService;
@@ -251,7 +252,7 @@ class AttachmentController extends Controller {
 			// nennt das verbotene Zeichen.
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (\InvalidArgumentException $e) {
-			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			return new JSONResponse(BlockedWordException::answer($e), Http::STATUS_BAD_REQUEST);
 		}
 	}
 }

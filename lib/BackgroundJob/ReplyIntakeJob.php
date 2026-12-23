@@ -16,6 +16,7 @@ use OCA\Projektwerk\Db\TicketMapper;
 use OCA\Projektwerk\Imap\ImapClient;
 use OCA\Projektwerk\Imap\ImapCommandRejectedException;
 use OCA\Projektwerk\Imap\MimeMessage;
+use OCA\Projektwerk\Service\BlockedWordException;
 use OCA\Projektwerk\Service\CommentService;
 use OCA\Projektwerk\Service\LivePushService;
 use OCA\Projektwerk\Service\ReplyMailboxSettings;
@@ -277,7 +278,13 @@ class ReplyIntakeJob extends TimedJob {
 
 			return;
 		}
-		$this->comments->create($viewer, $ticketId, $body);
+		try {
+			$this->comments->create($viewer, $ticketId, $body);
+		} catch (BlockedWordException) {
+			$this->unmatched($client, $uid, 'Text enthält ein gesperrtes Wort');
+
+			return;
+		}
 
 		// Erst der Kommentar, dann das Ablegen: ein doppelter Kommentar ist sichtbar, eine verlorene Antwort nicht.
 		$this->ablegen($client, $uid, self::ORDNER_VERARBEITET);

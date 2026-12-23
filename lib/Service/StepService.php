@@ -56,6 +56,7 @@ class StepService {
 		private TicketLogService $log,
 		private IDBConnection $db,
 		private IL10N $l10n,
+		private ContentFilter $filter,
 	) {
 	}
 
@@ -408,12 +409,14 @@ class StepService {
 		if (ContentLimits::exceeds($title, ContentLimits::STEP_TITLE)) {
 			throw new \InvalidArgumentException($this->l10n->t('Der Titel darf höchstens %s Zeichen lang sein.', [ContentLimits::STEP_TITLE]));
 		}
+		$this->filter->assertAllowed($title);
 	}
 
 	private function assertStepText(?string $text): void {
 		if (ContentLimits::exceeds($text, ContentLimits::STEP_TEXT)) {
 			throw new \InvalidArgumentException($this->l10n->t('Beschreibung und Ergebnis dürfen je höchstens %s Zeichen lang sein.', [ContentLimits::STEP_TEXT]));
 		}
+		$this->filter->assertAllowed($text);
 	}
 
 	/**

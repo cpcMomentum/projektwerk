@@ -37,6 +37,7 @@ class ActivityService {
 		private CommentMapper $comments,
 		private MemberMapper $members,
 		private TicketLogService $log,
+		private HiddenContent $hidden,
 	) {
 	}
 
@@ -99,7 +100,7 @@ class ActivityService {
 
 		$entries = [];
 		if ($kind !== self::KIND_CHANGES) {
-			foreach ($this->comments->findForTicketsSince(array_keys($tickets), $since) as $comment) {
+			foreach ($this->hidden->visibleComments($viewer->userId, $this->comments->findForTicketsSince(array_keys($tickets), $since)) as $comment) {
 				$entries[] = $this->commentEntry($comment, $tickets[(int)$comment->getTicketId()], $board, $sides);
 			}
 		}

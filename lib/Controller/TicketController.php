@@ -16,6 +16,7 @@ use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\AppInfo\Application;
 use OCA\Projektwerk\Db\TicketMapper;
 use OCA\Projektwerk\Db\TicketReadMapper;
+use OCA\Projektwerk\Service\BlockedWordException;
 use OCA\Projektwerk\Service\ConflictException;
 use OCA\Projektwerk\Service\GithubTransferException;
 use OCA\Projektwerk\Service\IdempotencyInProgressException;
@@ -159,7 +160,7 @@ class TicketController extends Controller {
 			} catch (IdempotencyMismatchException $e) {
 				return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 			} catch (\InvalidArgumentException $e) {
-				return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+				return new JSONResponse(BlockedWordException::answer($e), Http::STATUS_BAD_REQUEST);
 			}
 		});
 	}
@@ -351,7 +352,7 @@ class TicketController extends Controller {
 			} catch (DoesNotExistException) {
 				return new JSONResponse([], Http::STATUS_NOT_FOUND);
 			} catch (\InvalidArgumentException $e) {
-				return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+				return new JSONResponse(BlockedWordException::answer($e), Http::STATUS_BAD_REQUEST);
 			}
 		});
 	}

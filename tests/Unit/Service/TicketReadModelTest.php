@@ -77,6 +77,7 @@ class TicketReadModelTest extends TestCase {
 			$this->createStub(TicketLogService::class),
 			$this->createStub(\OCA\Projektwerk\Db\FileLinkMapper::class),
 			$this->createStub(\OCA\Projektwerk\Service\FileLinkService::class),
+			$this->createStub(\OCA\Projektwerk\Service\HiddenContent::class),
 		);
 
 		$data = $model->index(ViewerContext::forMember('u', 1, 9, ViewerContext::ROLE_INTERNAL, false, false));

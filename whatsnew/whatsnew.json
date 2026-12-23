@@ -16,6 +16,23 @@
 			},
 			"adminOnly": false,
 			"plus": false
+		},
+		{
+			"title": {
+				"de": "Melden und blockieren",
+				"en": "Report and block"
+			},
+			"text": {
+				"de": "In der Handy-App lassen sich Inhalte und Personen melden. Meldungen findest du als Projektverwaltung in den Einstellungen des Boards. Blockierte Personen verwaltest du in deinen Einstellungen.",
+				"en": "In the mobile app you can report content and people. As a project manager you find reports in the board settings. You manage blocked people in your settings."
+			},
+			"icon": "star",
+			"where": {
+				"de": "In den Einstellungen des Boards",
+				"en": "In the board settings"
+			},
+			"adminOnly": false,
+			"plus": false
 		}
 	],
 	"0.8.0": [

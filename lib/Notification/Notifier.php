@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Projektwerk\Notification;
 
 use OCA\Projektwerk\AppInfo\Application;
+use OCA\Projektwerk\Db\ReportMapper;
 use OCA\Projektwerk\Db\Ticket;
 use OCA\Projektwerk\Db\TicketMapper;
 use OCA\Projektwerk\License\AppLinks;
@@ -68,6 +69,10 @@ class Notifier implements INotifier {
 	/** Ein Vorgang wurde geschlossen. */
 	public const SUBJECT_TICKET_CLOSED = 'ticket_closed';
 
+	/** Eine Meldung wartet auf die Projektverwaltung oder die Administration. */
+	public const SUBJECT_REPORT = 'content_reported';
+	public const OBJECT_REPORT = 'report';
+
 	public function __construct(
 		private IFactory $l10nFactory,
 		private IURLGenerator $urls,
@@ -75,6 +80,7 @@ class Notifier implements INotifier {
 		private IDateTimeFormatter $dates,
 		private LicenseService $license,
 		private ITimeFactory $time,
+		private ReportMapper $reports,
 	) {
 	}
 
@@ -104,6 +110,9 @@ class Notifier implements INotifier {
 		if ($notification->getObjectType() === 'werkplus') {
 			return $this->prepareTrial($notification, $l);
 		}
+		if ($notification->getObjectType() === self::OBJECT_REPORT) {
+			return $this->prepareReport($notification, $l);
+		}
 		$ticket = $this->sichtbaresTicket($notification);
 
 		$nummer = str_pad((string)$ticket->getNumber(), 4, '0', STR_PAD_LEFT);
@@ -126,6 +135,26 @@ class Notifier implements INotifier {
 		// `IncompleteParsedNotificationException`.
 		$notification->setParsedSubject($satz);
 		$notification->setLink($this->linkZu((int)$ticket->getId()));
+		$notification->setIcon($this->urls->getAbsoluteURL(
+			$this->urls->imagePath(Application::APP_ID, 'app-dark.svg'),
+		));
+
+		return $notification;
+	}
+
+	/**
+	 * Nennt weder Projekt noch Vorgang: Den Inhalt zeigt erst die Seite, die auch das Recht prüft.
+	 *
+	 * @throws AlreadyProcessedException die Meldung ist bearbeitet oder gelöscht
+	 */
+	private function prepareReport(INotification $notification, IL10N $l): INotification {
+		if ($notification->getSubject() !== self::SUBJECT_REPORT || !$this->reports->isOpen((int)$notification->getObjectId())) {
+			throw new AlreadyProcessedException();
+		}
+		$boardId = (int)($notification->getSubjectParameters()['boardId'] ?? 0);
+		$notification->setParsedSubject($l->t('Ein Inhalt wurde gemeldet. Bitte prüfe die Meldung.'));
+		$notification->setLink($this->urls->linkToRouteAbsolute(Application::APP_ID . '.page.index')
+			. ($boardId > 0 ? '#/boards/' . $boardId . '/settings?bereich=meldungen' : '#/reply-mailbox?bereich=meldungen'));
 		$notification->setIcon($this->urls->getAbsoluteURL(
 			$this->urls->imagePath(Application::APP_ID, 'app-dark.svg'),
 		));

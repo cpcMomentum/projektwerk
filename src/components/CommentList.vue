@@ -171,7 +171,10 @@
 			</div>
 		</article>
 
-		<p v-if="comments.length === 0 && pendingComments.length === 0" class="pw-detail__empty">
+		<p v-if="hidden > 0" class="pw-detail__empty">
+			{{ n('projektwerk', '%n Kommentar ist für dich ausgeblendet (gemeldet oder Person blockiert).', '%n Kommentare sind für dich ausgeblendet (gemeldet oder Person blockiert).', hidden) }}
+		</p>
+		<p v-else-if="comments.length === 0 && pendingComments.length === 0" class="pw-detail__empty">
 			{{ t('projektwerk', 'Noch keine Kommentare.') }}
 		</p>
 
@@ -236,7 +239,7 @@ import type { CommentEntry } from '@/stores/outboxStore'
 import type { Member, ViewerInfo } from '@/types/board'
 import type { Comment } from '@/types/ticket'
 
-import { t } from '@nextcloud/l10n'
+import { n, t } from '@nextcloud/l10n'
 import { defineComponent } from 'vue'
 import NcAvatar from '@nextcloud/vue/components/NcAvatar'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -278,6 +281,8 @@ export default defineComponent({
 		boardId: { type: Number, required: true },
 		ticketId: { type: Number, required: true },
 		comments: { type: Array as PropType<Comment[]>, default: () => [] },
+		/** Wie viele Kommentare diese Person für sich ausgeblendet hat. */
+		hidden: { type: Number, default: 0 },
 		/** Nur zur Anzeige der Namen und zum Auflösen der Erwähnungen. */
 		members: { type: Array as PropType<Member[]>, default: () => [] },
 		/** Wer gerade schaut — entscheidet, wo Ändern und Löschen erscheinen. */
@@ -444,6 +449,7 @@ export default defineComponent({
 	},
 
 	methods: {
+		n,
 		t,
 
 		zeigerRunter(): void {

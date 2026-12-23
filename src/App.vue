@@ -187,7 +187,11 @@ export default {
 	methods: {
 		t,
 
-		/** Markiert bleibt der Eintrag in jedem Board und in der Übersicht des angepinnten Projekts. */
+		/**
+		 * Markiert bleibt der Eintrag in jedem Board und in der Übersicht des angepinnten Projekts.
+		 *
+		 * @param pin
+		 */
 		isPinActive(pin) {
 			if (this.$route.name !== 'board' && this.$route.name !== 'board-overview') {
 				return false

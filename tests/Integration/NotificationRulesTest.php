@@ -74,6 +74,7 @@ class NotificationRulesTest extends IntegrationTestCase {
 			Server::get(\OCA\Projektwerk\Db\CommentMapper::class),
 			Server::get(\OCA\Projektwerk\Service\MailComposer::class),
 			Server::get(\OCA\Projektwerk\Db\TicketMapper::class),
+			Server::get(\OCA\Projektwerk\Service\BlockService::class),
 		);
 	}
 

@@ -37,7 +37,7 @@ field names are camelCase, timestamps are ISO 8601 with offset.
 {
   "version": "0.9.0",
   "api": { "version": 1 },
-  "features": ["tasks.paging", "tasks.filter", "search", "attachments.download", "unread", "mobile_subscription"],
+  "features": ["tasks.paging", "tasks.filter", "search", "attachments.download", "unread", "mobile_subscription", "moderation"],
   "account": { "guest": false }
 }
 ```
@@ -65,12 +65,16 @@ Comments, steps and attachments follow their ticket.
 | GET | `/api/v1/license/status` | The person's own mobile release state (below) |
 | POST | `/api/v1/license/store/binding` | The person's seat binding for a store purchase (below) |
 | POST | `/api/v1/license/store/refresh` | Fetch the seat token, then answer like `status` (below) |
-| GET | `/api/v1/boards/{boardId}/tickets/{ticketId}` | Ticket with `comments`, `steps`, `attachments`, `links`, `collaborators`, `dependsOn`, `neededBy` |
+| GET | `/api/v1/boards/{boardId}/tickets/{ticketId}` | Ticket with `comments`, `steps`, `attachments`, `links`, `collaborators`, `dependsOn`, `neededBy`, `hidden` |
 | POST | `/api/v1/boards/{boardId}/tickets/{ticketId}/read` | Mark the ticket as seen; `204` |
 | POST | `/api/v1/boards/{boardId}/tickets/{ticketId}/move` | Move to a column; body `version`, `targetColumnId`, optional `beforeId`/`afterId` |
 | POST | `/api/v1/boards/{boardId}/tickets/{ticketId}/comments` | Add a comment; body `body` |
 | PATCH | `/api/v1/boards/{boardId}/steps/{stepId}` | Change a step; `{"done": true}` ticks it |
 | GET | `/api/v1/boards/{boardId}/attachments/{attachmentId}/download` | The attachment's bytes (below) |
+| POST | `/api/v1/boards/{boardId}/reports` | Report a ticket, comment, attachment or person (below) |
+| GET | `/api/v1/blocks` | The people this person has blocked (below) |
+| POST | `/api/v1/blocks` | Block a person; body `userId` |
+| DELETE | `/api/v1/blocks` | Unblock a person; body `userId` |
 
 ### Tasks
 
@@ -185,6 +189,40 @@ file's, except HTML, SVG and XML files, which are sent as `application/octet-str
 shortly. Attachment ids come from the ticket's `attachments`; `missing: true`
 there means the file no longer exists.
 
+### Reports and blocked people (`moderation`)
+
+`POST /api/v1/boards/{boardId}/reports` with `targetType` (`ticket`, `comment`,
+`attachment`, `user`), `ticketId` (all but `user`), `targetId` (the comment or
+attachment), `targetUserId` (`user` only), `reason` (`harassment`, `hate`,
+`sexual`, `violence`, `illegal`, `spam`, `other`) and an optional `note` (at most
+1000 characters). It answers `201` with `id` and `audience`; reporting the same
+thing again while the first report is open returns that report. Own content and
+unknown reasons answer `400`, content the person may not see `404`. It works in
+archived projects too.
+
+A report stays in this Nextcloud. It goes to the project managers who can see the
+ticket themselves and are neither the reported person nor the reporter
+(`audience: managers`). If there is no such person, or no longer, it goes to the
+Nextcloud administration (`audience: admins`), who see reason, note and people, not
+the ticket or its content. Tell the person
+before sending that it may go to either.
+
+A reported comment or attachment disappears for the reporter unless the report is
+closed as unfounded. A reported ticket stays on the board.
+
+Blocking hides the other person's comments and stops notifications about their
+comments and mentions, only for the person who blocks. Tickets, steps and
+assignments stay. The blocked person is not told. All three routes answer with the
+current list: `[{ "userId", "displayName", "createdAt" }]`. Only members of a
+shared project can be blocked (`404` otherwise).
+
+`hidden` in the ticket detail counts what is missing for these reasons:
+`{ "comments": 1, "attachments": 0 }`. The counters on the board include it.
+
+An administrator can block words. A comment, ticket title or description, step or
+attachment name containing one answers `400` with
+`code: "blocked_word"` and an `error` to show as it is.
+
 ## Writes
 
 - **Optimistic locking.** Changing a ticket needs its current `version` (from
@@ -203,7 +241,7 @@ there means the file no longer exists.
 
 | Status | Meaning |
 |---|---|
-| 400 | Invalid input; `error` explains, `code` names it where the route is new (`invalid_query`) |
+| 400 | Invalid input; `error` explains, `code` names it where the route is new (`invalid_query`, `blocked_word`) |
 | 401 | Not signed in or app password revoked: sign out locally |
 | 403 | Allowed to see, not allowed to do (e.g. editing someone else's comment) |
 | 404 | Not found or not visible; the two are deliberately the same |

@@ -1823,6 +1823,45 @@ body .modal-wrapper:has(.pw-detail) > .modal-container {
 	font-size: 13px;
 }
 
+/* ---- Meldungen ---------------------------------------------------------- */
+
+.app-projektwerk .pw-meldung {
+	padding-block: 12px;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.app-projektwerk .pw-meldung:last-child {
+	border-bottom: 0;
+}
+
+.app-projektwerk .pw-meldung p {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.app-projektwerk .pw-meldung__inhalt {
+	margin: 8px 0;
+	padding-inline-start: 10px;
+	border-inline-start: 3px solid var(--color-border-dark);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.app-projektwerk .pw-meldung__aktionen {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.app-projektwerk .pw-meldung__person {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding-block: 6px;
+}
+
 /* ---- Abhängigkeiten ----------------------------------------------------- */
 
 .app-projektwerk .pw-deps {

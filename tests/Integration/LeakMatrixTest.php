@@ -15,10 +15,12 @@ use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\Access\WaitStateCalculator;
 use OCA\Projektwerk\AppInfo\Application;
 use OCA\Projektwerk\Controller\AttachmentController;
+use OCA\Projektwerk\Controller\BlockController;
 use OCA\Projektwerk\Controller\BoardController;
 use OCA\Projektwerk\Controller\DeepLinkController;
 use OCA\Projektwerk\Controller\MemberSearchController;
 use OCA\Projektwerk\Controller\OverviewController;
+use OCA\Projektwerk\Controller\ReportController;
 use OCA\Projektwerk\Controller\SearchController;
 use OCA\Projektwerk\Controller\SettingsController;
 use OCA\Projektwerk\Controller\TaskController;
@@ -57,6 +59,7 @@ use OCA\Projektwerk\Mcp\Tools\ListMembers;
 use OCA\Projektwerk\Mcp\Tools\ListTickets;
 use OCA\Projektwerk\Mcp\Tools\SearchTickets;
 use OCA\Projektwerk\Service\AttachmentService;
+use OCA\Projektwerk\Service\BlockService;
 use OCA\Projektwerk\Service\BoardPinService;
 use OCA\Projektwerk\Service\BoardReadModel;
 use OCA\Projektwerk\Service\BoardService;
@@ -67,6 +70,7 @@ use OCA\Projektwerk\Service\MemberService;
 use OCA\Projektwerk\Service\NotifyPrefService;
 use OCA\Projektwerk\Service\ProjectFolderService;
 use OCA\Projektwerk\Service\ProjectLogService;
+use OCA\Projektwerk\Service\ReportService;
 use OCA\Projektwerk\Service\StepService;
 use OCA\Projektwerk\Service\TicketDependencyService;
 use OCA\Projektwerk\Service\TicketReadModel;
@@ -78,6 +82,7 @@ use OCP\Config\IUserConfig;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\NotPermittedException;
 use OCP\IAppConfig;
+use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserManager;
 use OCP\L10N\IFactory;
@@ -273,6 +278,7 @@ class LeakMatrixTest extends IntegrationTestCase {
 		'MemberMapper::findForUserBoards' => 'testMemberNamesCoverOnlyMyOwnBoards',
 		'TicketMapper::findVisibleWithMyOpenSteps' => 'testMyStepsNeverWidensBeyondTheVisibleSet',
 		'TicketMapper::findVisibleAnywhere' => 'testDeepLinkLookupMatchesTheVisibleSet',
+		'TicketMapper::findVisibleForReport' => 'testDeepLinkLookupMatchesTheVisibleSet',
 		'TicketMapper::findVisibleMatching' => 'testSearchNeverWidensBeyondTheVisibleSet',
 		'TicketMapper::countVisibleMatching' => 'testSearchEndpointMatchesTheVisibleSet',
 		'TicketMapper::findForRestore' => 'testRestoreLookupIsScopedToBoardAndOwningRole',
@@ -318,6 +324,13 @@ class LeakMatrixTest extends IntegrationTestCase {
 		'NotifyPrefMapper::findForUser' => 'testChannelPreferencesAreScopedToTheirOwner',
 		'TicketReadMapper::findSeenForTickets' => 'testReadStateIsScopedToItsOwner',
 		'IdemKeyMapper::findForUser' => 'testIdempotencyKeysAreScopedToTheirOwner',
+		'BlockMapper::findForUser' => 'testTheBlockListIsScopedToItsOwner',
+		'ReportMapper::findOneForManagers' => 'testReportsReachOnlyManagementOfTheProject',
+		'ReportMapper::findForManagers' => 'testReportsReachOnlyManagementOfTheProject',
+		'ReportMapper::findForAdmins' => 'testAReportOnATicketNoManagerSeesStaysHiddenFromManagers',
+		'ReportMapper::findOpenForAnyManager' => 'testAReportOnATicketNoManagerSeesStaysHiddenFromManagers',
+		'ReportMapper::findOpenDuplicate' => 'testReportsReachOnlyManagementOfTheProject',
+		'ReportMapper::findReportedBy' => 'testReportsReachOnlyManagementOfTheProject',
 	];
 
 	/**
@@ -340,6 +353,8 @@ class LeakMatrixTest extends IntegrationTestCase {
 		'notifyPref#index' => 'testEveryViewerSeesOnlyTheirOwnChannelSwitches',
 		'privateFolder#index' => 'testThePrivateFolderPathIsScopedToItsOwner',
 		'githubToken#index' => 'testTheGithubTokenPresenceIsScopedToItsOwner',
+		'block#index' => 'testTheBlockListIsScopedToItsOwner',
+		'report#index' => 'testReportsReachOnlyManagementOfTheProject',
 		'task#index' => 'testTaskEndpointMatchesTheVisibleSetAcrossBoards',
 		'overview#index' => 'testOverviewEndpointMatchesTheVisibleSetAcrossBoards',
 		'search#index' => 'testSearchEndpointMatchesTheVisibleSet',
@@ -663,6 +678,63 @@ class LeakMatrixTest extends IntegrationTestCase {
 	 * seinen eigenen** Stand, und der Endpunkt verrät ohnehin nur, OB ein Token
 	 * hinterlegt ist, nie den Token selbst.
 	 */
+	public function testTheBlockListIsScopedToItsOwner(): void {
+		$blocks = Server::get(BlockService::class);
+		$blocks->block(self::DIRK, self::BERT);
+
+		$this->assertSame([self::BERT], array_column($this->blockController(self::DIRK)->index()->getData(), 'userId'));
+		foreach ([self::ANNA, self::BERT, self::CARLA, self::FREMD] as $uid) {
+			$this->assertSame([], $this->blockController($uid)->index()->getData(), $uid);
+		}
+	}
+
+	private function blockController(string $userId): BlockController {
+		return new BlockController(Server::get(IRequest::class), Server::get(BlockService::class), $userId);
+	}
+
+	public function testReportsReachOnlyManagementOfTheProject(): void {
+		$reports = Server::get(ReportService::class);
+		$ticketId = $this->fixture->ticketIds['public/bert'];
+		$first = $reports->create($this->contextFor(self::CARLA), 'ticket', $ticketId, null, null, 'spam', null);
+		$again = $reports->create($this->contextFor(self::CARLA), 'ticket', $ticketId, null, null, 'hate', null);
+		$this->assertSame($first->getId(), $again->getId(), 'Zweimal gemeldet bleibt eine offene Meldung.');
+
+		$erwartet = [
+			self::ANNA => Http::STATUS_OK,
+			self::BERT => Http::STATUS_FORBIDDEN,
+			self::CARLA => Http::STATUS_FORBIDDEN,
+			self::DIRK => Http::STATUS_FORBIDDEN,
+			self::FREMD => Http::STATUS_NOT_FOUND,
+		];
+		foreach ($erwartet as $userId => $status) {
+			$response = $this->reportController($userId)->index($this->fixture->boardId);
+			$this->assertSame($status, $response->getStatus(), $userId);
+			if ($status === Http::STATUS_OK) {
+				$this->assertSame(['public/bert'], array_map(static fn (array $r): string => $r['ticket']['title'], $response->getData()));
+			}
+		}
+
+		$erna = $this->fixture->contextFor(LeakMatrixFixture::ERNA, $this->fixture->otherBoardId);
+		$this->assertSame([], $reports->listForManager($erna), 'Ein fremdes Projekt sieht nichts.');
+		$this->expectException(DoesNotExistException::class);
+		$reports->resolveAsManager($erna, (int)$first->getId(), 'dismiss');
+	}
+
+	/** Die Projektverwaltung sieht interne Vorgänge der Kundenseite nicht und darf auch über eine Meldung nichts davon erfahren. */
+	public function testAReportOnATicketNoManagerSeesStaysHiddenFromManagers(): void {
+		$reports = Server::get(ReportService::class);
+		$report = $reports->create($this->contextFor(self::DIRK), 'ticket', $this->fixture->ticketIds['internal/carla'], null, null, 'illegal', null);
+
+		$this->assertSame('admins', $report->getAudience());
+		$this->assertSame([], $this->reportController(self::ANNA)->index($this->fixture->boardId)->getData());
+		$this->assertSame(Http::STATUS_NOT_FOUND, $this->reportController(self::ANNA)->resolve($this->fixture->boardId, (int)$report->getId(), 'dismiss')->getStatus());
+		$this->assertContains((int)$report->getId(), array_column($reports->listForAdmin('admin'), 'id'));
+	}
+
+	private function reportController(string $userId): ReportController {
+		return new ReportController(Server::get(IRequest::class), Server::get(BoardAccess::class), Server::get(ReportService::class), $this->createStub(IL10N::class), $userId);
+	}
+
 	public function testTheGithubTokenPresenceIsScopedToItsOwner(): void {
 		$github = Server::get(GithubService::class);
 
@@ -2119,14 +2191,17 @@ class LeakMatrixTest extends IntegrationTestCase {
 						$tickets->findVisibleAnywhere($userId, $ticketId)->getTitle(),
 						$userId . ' / ' . $label,
 					);
+					$this->assertSame($label, $tickets->findVisibleForReport($userId, $ticketId)->getTitle());
 					continue;
 				}
 
-				try {
-					$tickets->findVisibleAnywhere($userId, $ticketId);
-					$this->fail($userId . ' erreicht ' . $label . ' ueber den Deep-Link-Pfad.');
-				} catch (DoesNotExistException) {
-					$this->addToAssertionCount(1);
+				foreach (['findVisibleAnywhere', 'findVisibleForReport'] as $path) {
+					try {
+						$tickets->$path($userId, $ticketId);
+						$this->fail($userId . ' erreicht ' . $label . ' ueber ' . $path . '.');
+					} catch (DoesNotExistException) {
+						$this->addToAssertionCount(1);
+					}
 				}
 			}
 		}

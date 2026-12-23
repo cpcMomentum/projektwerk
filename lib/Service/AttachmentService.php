@@ -74,6 +74,7 @@ class AttachmentService {
 		private IDBConnection $db,
 		private IL10N $l10n,
 		private DownloadGuard $downloadGuard,
+		private ContentFilter $filter,
 	) {
 	}
 
@@ -92,6 +93,7 @@ class AttachmentService {
 		// nachdem, ob der Ordner steht, und daran ließe sich seine Existenz
 		// ablesen.
 		$ticket = $this->tickets->findVisible($viewer, $ticketId);
+		$this->filter->assertAllowed($name);
 		$folder = $this->folderFor($viewer, $ticket);
 
 		$file = $folder->newFile($this->freeName($folder, $ticket, $name), $content);

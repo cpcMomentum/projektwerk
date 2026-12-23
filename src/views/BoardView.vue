@@ -349,6 +349,7 @@
 			:githubRepo="store.board?.githubRepo ?? ''"
 			:steps="openSteps"
 			:comments="openComments"
+			:hidden="openHidden"
 			:attachments="openAttachments"
 			:fileLinks="openFileLinks"
 			:dependsOn="openLinks.dependsOn"
@@ -535,6 +536,7 @@ export default defineComponent({
 			openTicketData: null as Ticket | null,
 			openSteps: [] as Step[],
 			openComments: [] as Comment[],
+			openHidden: { comments: 0, attachments: 0 },
 			openAttachments: [] as Attachment[],
 			openFileLinks: [] as FileLink[],
 			openLinks: { dependsOn: [], neededBy: [] } as TicketLinks,
@@ -909,6 +911,7 @@ export default defineComponent({
 			if (ticket.id < 0) {
 				this.openSteps = []
 				this.openComments = []
+				this.openHidden = { comments: 0, attachments: 0 }
 				this.openAttachments = []
 				this.openFileLinks = []
 				this.openLinks = { dependsOn: [], neededBy: [] }
@@ -919,6 +922,7 @@ export default defineComponent({
 			// dem neuen Titel.
 			this.openSteps = []
 			this.openComments = []
+			this.openHidden = { comments: 0, attachments: 0 }
 			this.openAttachments = []
 			this.openFileLinks = []
 			this.openLinks = { dependsOn: [], neededBy: [] }
@@ -942,12 +946,14 @@ export default defineComponent({
 				const detail = await fetchTicket(this.boardId, ticketId)
 				this.openSteps = detail.steps
 				this.openComments = detail.comments
+				this.openHidden = detail.hidden ?? { comments: 0, attachments: 0 }
 				this.openAttachments = detail.attachments
 				this.openFileLinks = detail.links ?? []
 				this.openLinks = { dependsOn: detail.dependsOn ?? [], neededBy: detail.neededBy ?? [] }
 			} catch {
 				this.openSteps = []
 				this.openComments = []
+				this.openHidden = { comments: 0, attachments: 0 }
 				this.openAttachments = []
 				this.openFileLinks = []
 				this.openLinks = { dependsOn: [], neededBy: [] }
@@ -1026,6 +1032,7 @@ export default defineComponent({
 				this.openTicketData = detail.ticket
 				this.openSteps = detail.steps
 				this.openComments = detail.comments
+				this.openHidden = detail.hidden ?? { comments: 0, attachments: 0 }
 				this.openAttachments = detail.attachments
 				this.openFileLinks = detail.links ?? []
 				this.openLinks = { dependsOn: detail.dependsOn ?? [], neededBy: detail.neededBy ?? [] }
@@ -1334,6 +1341,7 @@ export default defineComponent({
 					this.openTicketData = this.store.tickets.get(ticketId) ?? detail.ticket
 					this.openSteps = detail.steps
 					this.openComments = detail.comments
+					this.openHidden = detail.hidden ?? { comments: 0, attachments: 0 }
 					this.openAttachments = detail.attachments
 					this.openFileLinks = detail.links ?? []
 					this.openLinks = { dependsOn: detail.dependsOn ?? [], neededBy: detail.neededBy ?? [] }

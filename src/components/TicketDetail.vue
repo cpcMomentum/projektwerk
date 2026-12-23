@@ -523,6 +523,7 @@
 						:boardId="ticket.boardId"
 						:ticketId="ticket.id"
 						:attachments="attachments"
+						:hidden="hidden.attachments"
 						:fileLinks="fileLinks"
 						:members="members"
 						@changed="$emit('attachmentsChanged')" />
@@ -563,6 +564,7 @@
 							:boardId="ticket.boardId"
 							:ticketId="ticket.id"
 							:comments="comments"
+							:hidden="hidden.comments"
 							:members="members"
 							:viewer="viewer"
 							:orgInternal="orgInternal"
@@ -732,6 +734,7 @@ export default defineComponent({
 		showVisibility: { type: Boolean, default: false },
 		steps: { type: Array as PropType<Step[]>, default: () => [] },
 		comments: { type: Array as PropType<Comment[]>, default: () => [] },
+		hidden: { type: Object as PropType<{ comments: number, attachments: number }>, default: () => ({ comments: 0, attachments: 0 }) },
 		attachments: { type: Array as PropType<Attachment[]>, default: () => [] },
 		fileLinks: { type: Array as PropType<FileLink[]>, default: () => [] },
 		dependsOn: { type: Array as PropType<TicketLink[]>, default: () => [] },

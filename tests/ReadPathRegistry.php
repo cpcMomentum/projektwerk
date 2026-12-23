@@ -60,6 +60,8 @@ final class ReadPathRegistry {
 		// Der Deep-Link kennt nur die Ticketnummer, kein Board — deshalb ohne
 		// Board-Einschraenkung, aber ueber dieselbe Regel.
 		'TicketMapper::findVisibleAnywhere',
+		// Dieselbe Regel, auch für gelöschte Vorgänge; nur für Meldungen.
+		'TicketMapper::findVisibleForReport',
 		// Suche und Smart Picker (#419): boardübergreifend wie der Deep-Link, über dieselbe Regel.
 		'TicketMapper::findVisibleMatching',
 		'TicketMapper::countVisibleMatching',
@@ -186,6 +188,16 @@ final class ReadPathRegistry {
 		'TicketReadMapper::findSeenForTickets',
 		// Die Kennung je Anlage (#400): Grenze ist die Benutzerkennung wie beim Lesestand.
 		'IdemKeyMapper::findForUser',
+		// Die eigene Blockierliste: Grenze ist die Benutzerkennung.
+		'BlockMapper::findForUser',
+		// Meldungen: Der Mapper grenzt auf das Projekt ein, das Recht prüft der ReportService. Die Erwartungen
+		// stehen in der Matrix und in ModerationTest (Verwaltung, Administration, fremdes Projekt, Kundenseite).
+		'ReportMapper::findForManagers',
+		'ReportMapper::findOneForManagers',
+		'ReportMapper::findForAdmins',
+		'ReportMapper::findOpenForAnyManager',
+		'ReportMapper::findOpenDuplicate',
+		'ReportMapper::findReportedBy',
 	];
 
 	/**
@@ -205,6 +217,7 @@ final class ReadPathRegistry {
 		// liefert nur die eigenen Stände.
 		'TicketReadMapper',
 		'IdemKeyMapper',
+		'BlockMapper',
 	];
 
 	/**
@@ -279,6 +292,9 @@ final class ReadPathRegistry {
 		// der Endpunkt liefert nie den Token, nur das `present`-Flag der eigenen
 		// Person. Erwartung: `testTheGithubTokenPresenceIsScopedToItsOwner`.
 		'githubToken#index',
+		// Nur die eigene Blockierliste, und Meldungen nur für die Projektverwaltung.
+		'block#index',
+		'report#index',
 	];
 
 	/**
@@ -312,6 +328,8 @@ final class ReadPathRegistry {
 		'aiAccess#show' => 'Instanz-weite KI-Einstellungen und Zugriffsliste (admin-only), keine Board-/Vorgangsdaten.',
 		'mcpKey#index' => 'Liefert nur die eigenen App-Schlüssel der Person (ohne Hash) und Instanz-Schalter, '
 			. 'keine Board-/Vorgangsdaten.',
+		'moderation#show' => 'Admin-only: Grund, Anmerkung und Personen der Meldungen ohne zuständige Projektverwaltung, '
+			. 'ohne Vorgang und Inhalt, und die Wortsperre. Die Erwartung steht in ModerationTest.',
 		'license#show' => 'Lizenzstand der Instanz (admin-only), keine Board-/Vorgangsdaten.',
 		'mobileLicense#status' => 'Liefert nur den eigenen Handy-Freigabestand der angemeldeten Person (Zustand, Ablauf), '
 			. 'kein userId im Pfad, keine Board-/Vorgangsdaten.',

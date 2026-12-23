@@ -20,6 +20,15 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   (`GET /api/v1/unread`) und ein Download für Anhänge. Der Download prüft erst die Sichtbarkeit des Vorgangs und
   dann den Dateizugriff der Person; ohne `limit` antworten die bestehenden Routen wie bisher.
 
+- **Inhalte melden**: In der Handy-App lassen sich Vorgänge, Kommentare, Anhänge und Personen mit einem Grund melden.
+  Meldungen bleiben in der eigenen Nextcloud und gehen an die Projektverwaltung (Einstellungen des Boards, „Meldungen“).
+  Kann sie dort niemand bearbeiten, gehen sie ohne Titel und Inhalt an die Administration. Bearbeitete Meldungen
+  löscht ProjektWerk nach 180 Tagen.
+- **Personen blockieren**: Kommentare und Erwähnungen einer blockierten Person sind nur für die blockierende Person
+  ausgeblendet, Vorgänge und Zuweisungen bleiben. Aufheben geht in der App und unter „Meine Einstellungen“.
+- **Wortsperre**: Die Administration kann Wörter festlegen, die ProjektWerk in Vorgängen, Kommentaren, Arbeitsschritten
+  und Dateinamen nicht annimmt. Ohne Einträge ändert sich nichts.
+
 ### Changed
 - Wartung: nc-app-tooling 1.31.0, MCP-Kern auf Kit 1.31.0.
 - Wartung: nc-app-tooling 1.30.0, MCP-Kern auf Kit 1.30.0 (Werkzeug-Schemas können Listen mit `items`, `minItems`, `maxItems` beschreiben)

@@ -213,6 +213,18 @@ return [
 		['name' => 'mobileLicense#binding', 'url' => '/api/v1/license/store/binding', 'verb' => 'POST'],
 		['name' => 'mobileLicense#refresh', 'url' => '/api/v1/license/store/refresh', 'verb' => 'POST'],
 
+		// Inhalte melden und Personen für sich ausblenden.
+		['name' => 'report#create', 'url' => '/api/v1/boards/{boardId}/reports', 'verb' => 'POST'],
+		['name' => 'report#index', 'url' => '/api/v1/boards/{boardId}/reports', 'verb' => 'GET'],
+		['name' => 'report#resolve', 'url' => '/api/v1/boards/{boardId}/reports/{reportId}/resolve', 'verb' => 'POST'],
+		['name' => 'block#index', 'url' => '/api/v1/blocks', 'verb' => 'GET'],
+		['name' => 'block#create', 'url' => '/api/v1/blocks', 'verb' => 'POST'],
+		['name' => 'block#remove', 'url' => '/api/v1/blocks', 'verb' => 'DELETE'],
+		// Meldungen, die keine Projektverwaltung sehen darf, und die Wortsperre; admin-only.
+		['name' => 'moderation#show', 'url' => '/api/v1/admin/moderation', 'verb' => 'GET'],
+		['name' => 'moderation#saveWords', 'url' => '/api/v1/admin/moderation/blocked-words', 'verb' => 'PUT'],
+		['name' => 'moderation#resolve', 'url' => '/api/v1/admin/moderation/reports/{reportId}/resolve', 'verb' => 'POST'],
+
 		// MCP-Endpunkt fuer KI-Werkzeuge, Bearer-Token statt Sitzung. Keine OCS-Route:
 		// MCP-Clients senden kein `OCS-APIRequest` und bekaemen 412.
 		['name' => 'mcp#handle', 'url' => '/mcp', 'verb' => 'POST'],

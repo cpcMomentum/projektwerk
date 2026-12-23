@@ -219,4 +219,6 @@ export interface TicketDetail extends TicketLinks {
 	attachments: Attachment[]
 	links: FileLink[]
 	collaborators: unknown[]
+	/** Was ich für mich ausgeblendet habe (blockierte Personen, eigene Meldungen); fehlt bei älteren Servern. */
+	hidden?: { comments: number, attachments: number }
 }

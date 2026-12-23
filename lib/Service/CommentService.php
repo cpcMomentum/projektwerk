@@ -62,6 +62,7 @@ class CommentService {
 		private StepService $steps,
 		private IL10N $l10n,
 		private TicketLogService $log,
+		private ContentFilter $filter,
 	) {
 	}
 
@@ -248,6 +249,7 @@ class CommentService {
 		if (mb_strlen($text) > self::MAX_LENGTH) {
 			throw new \InvalidArgumentException($this->l10n->t('Dieser Kommentar ist zu lang.'));
 		}
+		$this->filter->assertAllowed($text);
 
 		return $text;
 	}

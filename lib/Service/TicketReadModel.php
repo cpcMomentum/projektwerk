@@ -44,6 +44,7 @@ class TicketReadModel {
 		private TicketLogService $log,
 		private FileLinkMapper $fileLinks,
 		private FileLinkService $fileLinkService,
+		private HiddenContent $hidden,
 	) {
 	}
 
@@ -155,17 +156,19 @@ class TicketReadModel {
 	private function detailFor(ViewerContext $viewer, Ticket $ticket): array {
 		$ids = [(int)$ticket->getId()];
 		$steps = $this->steps->findForTickets($ids);
+		$shown = $this->hidden->forTicket($viewer->userId, $ids[0], $this->comments->findForTickets($ids), $this->attachments->findForTickets($ids));
 
 		return [
 			'ticket' => $ticket,
 			'waiting' => $this->waitState->forTicket($ticket, $steps),
-			'comments' => $this->comments->findForTickets($ids),
+			'comments' => $shown['comments'],
 			'steps' => $steps,
-			'attachments' => $this->attachmentService->withPresence($viewer, $this->attachments->findForTickets($ids)),
+			'attachments' => $this->attachmentService->withPresence($viewer, $shown['attachments']),
 			'links' => $this->fileLinkService->forViewer($viewer, $this->fileLinks->findForTickets($ids)),
 			'collaborators' => $this->ticketUsers->findForTickets($ids),
 			'dependsOn' => self::linkSummaries($this->tickets->findVisibleDependencies($viewer, $ids[0])),
 			'neededBy' => self::linkSummaries($this->tickets->findVisibleDependents($viewer, $ids[0])),
+			'hidden' => $shown['hidden'],
 		];
 	}
 
@@ -230,7 +233,7 @@ class TicketReadModel {
 		return $this->highlighter->detect(
 			$tickets,
 			$this->reads->findSeenForTickets($userId, $ids),
-			$this->comments->findNewestForTickets($ids),
+			$this->comments->findNewestForTickets($ids, $this->hidden->blockedBy($userId)),
 			$userId,
 		);
 	}
