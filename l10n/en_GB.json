@@ -865,11 +865,7 @@
 		"Aktionen": "Actions",
 		"Gesperrt": "Blocked",
 		"Aktiv": "Active",
-		"Entsperren": "Unblock",
-		"Sperren": "Block",
 		"Alle Zugänge auf einmal sperrst du, indem du den KI-Zugriff ausschaltest.": "You block all connections at once by switching off AI access.",
-		"Zugang sperren?": "Block access?",
-		"Zugang von {name} sperren? Das Werkzeug verliert sofort den Zugriff, bis du den Zugang wieder entsperrst.": "Block access for {name}? The tool loses access immediately until you unblock it.",
 		"Bitte eine ganze Zahl eingeben.": "Please enter a whole number.",
 		"Schlüssel (gelöscht)": "Key (deleted)",
 		"Schlüssel „{name}“": "Key “{name}”",
@@ -919,7 +915,13 @@
 		"weitere aktive Projekte": "additional active projects",
 		"weitere Kundenprojekte": "additional customer projects",
 		"mehrere Boards je Projekt": "multiple boards per project",
-		"E-Mail-Antworten": "email replies"
+		"E-Mail-Antworten": "email replies",
+		"Person entsperren": "Unblock person",
+		"Person sperren": "Block person",
+		"Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte.": "A block applies to the whole person: to all their keys and connected tools, including ones created later.",
+		"Person sperren?": "Block person?",
+		"Alle KI-Zugänge von {name} sperren? Das gilt für jeden Schlüssel und jedes verbundene Werkzeug, auch für später angelegte, bis du die Person wieder entsperrst.": "Block all AI access for {name}? This applies to every key and every connected tool, including ones created later, until you unblock the person again.",
+		"Gastkonten haben keinen KI-Zugriff. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald dein Konto kein Gastkonto mehr ist. Hier kannst du sie widerrufen.": "Guest accounts have no AI access. Your keys therefore do not work, but would apply again as soon as your account is no longer a guest account. You can revoke them here."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

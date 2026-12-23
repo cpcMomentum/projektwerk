@@ -865,11 +865,7 @@
 		"Aktionen": "Aktionen",
 		"Gesperrt": "Gesperrt",
 		"Aktiv": "Aktiv",
-		"Entsperren": "Entsperren",
-		"Sperren": "Sperren",
 		"Alle Zugänge auf einmal sperrst du, indem du den KI-Zugriff ausschaltest.": "Alle Zugänge sperren Sie auf einmal, indem Sie den KI-Zugriff ausschalten.",
-		"Zugang sperren?": "Zugang sperren?",
-		"Zugang von {name} sperren? Das Werkzeug verliert sofort den Zugriff, bis du den Zugang wieder entsperrst.": "Zugang von {name} sperren? Das Werkzeug verliert sofort den Zugriff, bis Sie den Zugang wieder entsperren.",
 		"Bitte eine ganze Zahl eingeben.": "Bitte eine ganze Zahl eingeben.",
 		"Schlüssel (gelöscht)": "Schlüssel (gelöscht)",
 		"Schlüssel „{name}“": "Schlüssel „{name}“",
@@ -919,7 +915,13 @@
 		"weitere aktive Projekte": "weitere aktive Projekte",
 		"weitere Kundenprojekte": "weitere Kundenprojekte",
 		"mehrere Boards je Projekt": "mehrere Boards je Projekt",
-		"E-Mail-Antworten": "E-Mail-Antworten"
+		"E-Mail-Antworten": "E-Mail-Antworten",
+		"Person entsperren": "Person entsperren",
+		"Person sperren": "Person sperren",
+		"Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte.": "Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte.",
+		"Person sperren?": "Person sperren?",
+		"Alle KI-Zugänge von {name} sperren? Das gilt für jeden Schlüssel und jedes verbundene Werkzeug, auch für später angelegte, bis du die Person wieder entsperrst.": "Alle KI-Zugänge von {name} sperren? Das gilt für jeden Schlüssel und jedes verbundene Werkzeug, auch für später angelegte, bis Sie die Person wieder entsperren.",
+		"Gastkonten haben keinen KI-Zugriff. Deine Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald dein Konto kein Gastkonto mehr ist. Hier kannst du sie widerrufen.": "Gastkonten haben keinen KI-Zugriff. Ihre Schlüssel funktionieren deshalb nicht, würden aber wieder gelten, sobald Ihr Konto kein Gastkonto mehr ist. Hier können Sie sie widerrufen."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

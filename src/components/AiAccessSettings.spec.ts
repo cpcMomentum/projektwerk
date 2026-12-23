@@ -94,15 +94,17 @@ describe('AiAccessSettings', () => {
 		const wrapper = await mounted()
 		expect(wrapper.text()).toContain('Schlüssel „Laptop“')
 
-		await wrapper.findAll('button').filter((b) => b.text() === 'Sperren')[0]!.trigger('click')
+		await wrapper.findAll('button').filter((b) => b.text() === 'Person sperren')[0]!.trigger('click')
 		expect(api.blockAiAccess).not.toHaveBeenCalled()
+		expect(wrapper.find('.stub-dialog').text()).toContain('Alle KI-Zugänge von')
+		expect(wrapper.find('.stub-dialog').text()).toContain('für jeden Schlüssel und jedes verbundene Werkzeug')
 
-		await wrapper.find('.stub-dialog').findAll('button').filter((b) => b.text() === 'Sperren')[0]!.trigger('click')
+		await wrapper.find('.stub-dialog').findAll('button').filter((b) => b.text() === 'Person sperren')[0]!.trigger('click')
 		await flushPromises()
 
 		expect(api.blockAiAccess).toHaveBeenCalledWith(3)
 		expect(wrapper.text()).toContain('Gesperrt')
-		expect(wrapper.text()).toContain('Entsperren')
+		expect(wrapper.text()).toContain('Person entsperren')
 	})
 
 	it('entsperrt einen gesperrten Zugang ohne Rückfrage', async () => {
@@ -111,12 +113,16 @@ describe('AiAccessSettings', () => {
 		api.unblockAiAccess.mockResolvedValue({ ...stand, accesses: [zugang] })
 		const wrapper = await mounted()
 
-		await wrapper.findAll('button').filter((b) => b.text() === 'Entsperren')[0]!.trigger('click')
+		await wrapper.findAll('button').filter((b) => b.text() === 'Person entsperren')[0]!.trigger('click')
 		await flushPromises()
 
 		expect(api.unblockAiAccess).toHaveBeenCalledWith(3)
 		expect(api.blockAiAccess).not.toHaveBeenCalled()
 		expect(wrapper.text()).toContain('Aktiv')
+	})
+
+	it('erklärt unter der Tabelle, dass die Sperre für die ganze Person gilt', async () => {
+		expect((await mounted()).text()).toContain('Eine Sperre gilt für die ganze Person: für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte.')
 	})
 
 	it('zeigt den Leerzustand', async () => {

@@ -7,6 +7,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ## [Unreleased]
 
 ### Changed
+- KI-Zugriff: Die Sperre gilt jetzt für die ganze Person, für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte („Person sperren“ / „Person entsperren“). Ein Widerruf hebt sie nicht auf.
+- KI-Zugriff: Gäste können ihre vorhandenen Schlüssel weiterhin sehen und widerrufen, nur nicht neue anlegen.
+- KI-Zugriff: Für Schlüssel entfällt die Fehlversuchsbremse je Adresse; sie sperrte gültige Schlüssel hinter derselben Adresse aus.
+- Wartung: nc-app-tooling 1.33.0, MCP-Kern auf Kit 1.33.0.
 - Wartung: nc-app-tooling 1.31.0, MCP-Kern auf Kit 1.31.0.
 - Wartung: nc-app-tooling 1.30.0, MCP-Kern auf Kit 1.30.0 (Werkzeug-Schemas können Listen mit `items`, `minItems`, `maxItems` beschreiben)
 

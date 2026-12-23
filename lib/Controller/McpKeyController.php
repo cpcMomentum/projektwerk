@@ -23,7 +23,7 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
 
-/** Die eigenen App-Schlüssel für den MCP-Zugang; Gäste bleiben draußen. */
+/** Die eigenen App-Schlüssel für den MCP-Zugang; Gäste sehen und widerrufen sie nur, anlegen dürfen sie keine. */
 class McpKeyController extends Controller {
 
 	public function __construct(
@@ -40,7 +40,7 @@ class McpKeyController extends Controller {
 
 	#[NoAdminRequired]
 	public function index(): JSONResponse {
-		$uid = $this->caller();
+		$uid = $this->userId;
 		if ($uid === null) {
 			return $this->forbidden();
 		}
@@ -51,6 +51,7 @@ class McpKeyController extends Controller {
 			'url' => $this->settings->resourceUrl(),
 			'keyDays' => $this->keys->keyDays(),
 			'keys' => $this->keys->keysOf($uid),
+			'allowed' => !$this->accountType->isGuest($uid),
 		]);
 	}
 
@@ -81,7 +82,7 @@ class McpKeyController extends Controller {
 
 	#[NoAdminRequired]
 	public function destroy(int $id): JSONResponse {
-		$uid = $this->caller();
+		$uid = $this->userId;
 		if ($uid === null) {
 			return $this->forbidden();
 		}
@@ -91,7 +92,7 @@ class McpKeyController extends Controller {
 			: new JSONResponse([], Http::STATUS_NOT_FOUND);
 	}
 
-	/** Die Kennung der Person, oder null für Gäste und fehlende Sitzung. */
+	/** Die Kennung der Person, oder null für Gäste und fehlende Sitzung; nur das Anlegen fragt danach. */
 	private function caller(): ?string {
 		return $this->userId === null || $this->accountType->isGuest($this->userId) ? null : $this->userId;
 	}

@@ -16,7 +16,8 @@ Es gibt zwei Wege, sich anzumelden:
 
 - Nextcloud 33–35, ProjektWerk installiert, **WerkPlus** aktiv (der KI-Zugriff ist Teil von WerkPlus).
 - Empfohlen: ein verteilter Cache (`memcache.distributed`), sonst greift die Bremse nach
-  fehlgeschlagenen Anmeldungen nicht über Anfragen hinweg.
+  fehlgeschlagenen OAuth-Anmeldungen nicht über Anfragen hinweg. Für Schlüssel gibt es keine
+  Fehlversuchsbremse: 256 Bit lassen sich nicht erraten.
 - Empfohlen: die App „Auditing / Logging“ (`admin_audit`), damit Änderungen über KI-Werkzeuge im
   Audit-Log stehen.
 
@@ -50,8 +51,10 @@ wird nur ein Hash.
 - Abgelaufene Schlüssel bleiben als „Abgelaufen“ in der Liste und werden abgewiesen. Verlängern
   geht nicht; man erzeugt einen neuen.
 - Ein Schlüssel gilt nur, solange das Konto aktiv ist und ProjektWerk für die Person freigegeben
-  ist (gleiche Gruppenfreigabe wie im Browser). Gäste (Guests-App) bekommen weder Schlüssel noch
-  Zugang.
+  ist (gleiche Gruppenfreigabe wie im Browser). Gäste (Guests-App) können keine Schlüssel anlegen
+  und bekommen keinen Zugang. Vorhandene Schlüssel sehen und widerrufen sie weiterhin selbst unter
+  **Meine Einstellungen › KI-Werkzeuge**; der Bereich erscheint für sie nur, solange sie noch
+  Schlüssel haben.
 - Schlüssel beginnen mit `pwmcp_`. Das hilft Werkzeugen, die nach versehentlich veröffentlichten
   Geheimnissen suchen.
 
@@ -107,9 +110,10 @@ Werkzeuge mit Schlüssel rufen vom Rechner der Person an und brauchen nur `POST 
 ## 4. Überblick und Sperren
 
 Unter **Verwaltung › KI-Zugriff › Zugänge** steht jede Verbindung: Person, Schlüssel oder
-OAuth-Client, seit wann, zuletzt benutzt. Ein Zugang erscheint nach seinem ersten Aufruf. Ein Zugang lässt sich einzeln sperren und wieder
-entsperren; das Werkzeug verliert sofort den Zugriff. Alle auf einmal sperrt man, indem man den
-KI-Zugriff ausschaltet.
+OAuth-Client, seit wann, zuletzt benutzt. Ein Zugang erscheint nach seinem ersten Aufruf. „Person sperren“ sperrt die ganze Person:
+alle ihre Schlüssel und verbundenen Werkzeuge, auch später angelegte; sie verlieren sofort den
+Zugriff. Ein Widerruf hebt die Sperre nicht auf, „Person entsperren“ tut es. Alle auf einmal
+sperrt man, indem man den KI-Zugriff ausschaltet.
 
 ## Was der KI-Zugang darf
 
