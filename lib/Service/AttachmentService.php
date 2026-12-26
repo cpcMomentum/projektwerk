@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace OCA\Projektwerk\Service;
 
+use OC\User\NoUserException;
 use OCA\Projektwerk\Access\ViewerContext;
 use OCA\Projektwerk\Db\Attachment;
 use OCA\Projektwerk\Db\AttachmentMapper;
@@ -17,6 +18,7 @@ use OCA\Projektwerk\Db\Ticket;
 use OCA\Projektwerk\Db\TicketLog;
 use OCA\Projektwerk\Db\TicketMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\NotPermittedException;
 use OCP\IDBConnection;
@@ -71,6 +73,7 @@ class AttachmentService {
 		private TicketLogService $log,
 		private IDBConnection $db,
 		private IL10N $l10n,
+		private DownloadGuard $downloadGuard,
 	) {
 	}
 
@@ -228,6 +231,33 @@ class AttachmentService {
 	 */
 	private function attachmentsOf(Ticket $ticket): array {
 		return $this->attachments->findForTickets([$ticket->getId()]);
+	}
+
+	/**
+	 * Die Datei eines Anhangs für den Download — durch **zwei** Sperren.
+	 *
+	 * Erst die Sichtbarkeit des Vorgangs ({@see findVisibleAttachment()}, dieselbe
+	 * gefilterte Ticketmenge wie überall), dann der Dateizugriff **dieser Person**
+	 * im eigenen Dateibaum, einschliesslich „Nur Ansicht / Download verbergen".
+	 * Eine Freigabe an den Ordner reicht nicht, wenn der
+	 * Vorgang verborgen ist, und ein sichtbarer Vorgang reicht nicht, wenn die
+	 * Person die Datei in Nextcloud nicht erreicht.
+	 *
+	 * @throws DoesNotExistException Anhang unbekannt oder sein Vorgang nicht sichtbar
+	 * @throws NotPermittedException Die Datei fehlt oder ist für diese Person nicht erreichbar
+	 */
+	public function fileFor(ViewerContext $viewer, int $attachmentId): File {
+		$attachment = $this->findVisibleAttachment($viewer, $attachmentId);
+
+		try {
+			$file = $this->folders->resolveFile($viewer->userId, (int)$attachment->getFileId());
+			$this->downloadGuard->assertAllowed($viewer->userId, $file);
+
+			return $file;
+		} catch (NoUserException) {
+			// OCP nennt keine eigene Klasse dafuer (IRootFolder::getUserFolder wirft diese): ein Konto ohne Dateibaum ist kein Serverfehler.
+			throw new NotPermittedException($this->l10n->t('Diese Datei ist nicht erreichbar.'));
+		}
 	}
 
 	/**

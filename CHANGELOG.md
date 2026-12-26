@@ -6,6 +6,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+- **Schnittstelle für eine mobile App** (`docs/mobile-api.md`): dokumentierter Vertrag der genutzten Routen,
+  Fähigkeiten unter `projektwerk` in den Nextcloud-Capabilities, Seiten und Filter an „Meine Aufgaben"
+  (`limit`, `offset`, `boardId`, `includeClosed`), eine Suche (`GET /api/v1/search`), ein Zähler für Ungelesenes
+  (`GET /api/v1/unread`) und ein Download für Anhänge. Der Download prüft erst die Sichtbarkeit des Vorgangs und
+  dann den Dateizugriff der Person; ohne `limit` antworten die bestehenden Routen wie bisher.
+
 ### Changed
 - KI-Zugriff: Die Sperre gilt jetzt für die ganze Person, für alle ihre Schlüssel und verbundenen Werkzeuge, auch für später angelegte („Person sperren“ / „Person entsperren“). Ein Widerruf hebt sie nicht auf.
 - KI-Zugriff: Gäste können ihre vorhandenen Schlüssel weiterhin sehen und widerrufen, nur nicht neue anlegen.
